@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UMSI D&amp;A Curriculum Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f0f;--surface:#161818;--surface2:#1e2020;--surface3:#252828;--border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.14);--text:#e2e0da;--text2:#8a8780;--text3:#555250;--accent:#4ade80;--accent2:#22d3ee;--accent3:#f59e0b;--accent4:#f472b6;--radius:8px;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:13px}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+header{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:40;gap:12px;flex-wrap:wrap}
+.header-left{display:flex;align-items:baseline;gap:10px}
+.header-label{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:14px;font-weight:500;color:var(--text)}
+.pill{font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:10px;background:var(--surface3);color:var(--text2)}
+.legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--text3)}
+.ld{width:7px;height:7px;border-radius:50%}
+.layout{display:flex;height:calc(100vh - 49px)}
+.sidebar{width:196px;min-width:196px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.sb-sec{padding:11px 13px;border-bottom:1px solid var(--border)}
+.sb-lbl{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px}
+.nav-btn{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:var(--radius);background:none;border:none;cursor:pointer;font-family:var(--sans);font-size:12px;color:var(--text2);transition:all .12s;text-align:left}
+.nav-btn:hover{background:var(--surface2);color:var(--text)}
+.nav-btn.active{background:var(--accent);color:#000;font-weight:500}
+.ni{font-size:13px;width:16px;text-align:center}
+.fb{display:flex;align-items:center;gap:7px;width:100%;padding:5px 10px;border-radius:var(--radius);background:none;border:none;cursor:pointer;font-family:var(--sans);font-size:11px;color:var(--text2);transition:all .12s;text-align:left}
+.fb:hover{background:var(--surface2)}
+.fb.active{color:var(--text);background:var(--surface2)}
+.fd{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.fl{flex:1;font-size:11px}
+.fc{font-family:var(--mono);font-size:9px;color:var(--text3)}
+.view{display:none;flex:1;overflow:hidden}
+.view.active{display:flex;flex-direction:column}
+.scroll{flex:1;overflow-y:auto;padding:16px}
+.hint{padding:6px 16px;font-size:10px;color:var(--text3);border-top:1px solid var(--border);font-family:var(--mono);flex-shrink:0}
+
+/* Cards */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px;cursor:pointer;transition:all .12s;position:relative;border-top:3px solid transparent}
+.card:hover{border-color:var(--border2)}
+.card-id{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:3px}
+.card-title{font-size:12px;font-weight:500;color:var(--text);line-height:1.4;margin-bottom:6px}
+.card-inst{font-size:11px;color:var(--text2);margin-bottom:8px}
+.card-tools{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px}
+.tt{font-family:var(--mono);font-size:9px;padding:2px 5px;border-radius:3px;background:var(--surface3);color:var(--text3)}
+.tt.py{background:rgba(74,222,128,0.12);color:var(--accent)}
+.tt.r{background:rgba(34,211,238,0.15);color:var(--accent2)}
+.ai-tag{position:absolute;top:9px;right:9px;font-family:var(--mono);font-size:8px;padding:2px 5px;border-radius:3px;font-weight:500}
+.ai-ban{background:rgba(244,63,94,0.2);color:#f43f5e}
+.ai-on{background:rgba(74,222,128,0.2);color:var(--accent)}
+.ai-ok{background:rgba(245,158,11,0.15);color:var(--accent3)}
+.card-obj-count{display:flex;gap:6px;margin-top:6px}
+.oc{font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:3px}
+.oc-C{background:rgba(74,222,128,0.1);color:var(--accent)}
+.oc-L{background:rgba(34,211,238,0.1);color:var(--accent2)}
+.oc-A{background:rgba(245,158,11,0.1);color:var(--accent3)}
+
+/* Objectives table */
+.obj-table{width:100%;border-collapse:collapse;font-size:11px}
+.obj-table th{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);text-align:left;padding:6px 10px;border-bottom:1px solid var(--border2);background:var(--surface);position:sticky;top:0;z-index:2;white-space:nowrap}
+.obj-table td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.obj-table tr:hover td{background:var(--surface2)}
+.oid{font-family:var(--mono);font-size:10px;color:var(--accent);white-space:nowrap;cursor:pointer}
+.oid:hover{text-decoration:underline}
+.otitle{font-size:11px;color:var(--text2)}
+.chip{display:inline-block;margin:1px 2px 1px 0;padding:2px 6px;border-radius:3px;font-size:10px;line-height:1.45}
+.cC{background:rgba(74,222,128,0.1);color:var(--accent)}
+.cL{background:rgba(34,211,238,0.1);color:var(--accent2)}
+.cA{background:rgba(245,158,11,0.1);color:var(--accent3)}
+
+/* Tool map */
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.tcrd{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;transition:border-color .12s}
+.tcrd:hover{border-color:var(--border2)}
+.tname{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--accent);margin-bottom:7px}
+.tbadges{display:flex;flex-wrap:wrap;gap:4px}
+.tbadge{font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:3px;background:var(--surface3);color:var(--text2);cursor:pointer;transition:all .1s}
+.tbadge:hover{background:var(--accent);color:#000}
+
+/* Pedagogy */
+.ped-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.pcrd{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;cursor:pointer;transition:border-color .12s}
+.pcrd:hover{border-color:var(--border2)}
+.pid{font-family:var(--mono);font-size:10px;color:var(--accent)}
+.ptitle{font-size:11px;font-weight:500;color:var(--text);margin:3px 0 8px;line-height:1.3}
+.prow{display:flex;justify-content:space-between;font-size:10px;padding:3px 0;border-bottom:1px solid var(--border)}
+.prow:last-child{border-bottom:none}
+.pk{color:var(--text3)}
+.pv{color:var(--text2);font-family:var(--mono);text-align:right;max-width:130px;font-size:9px}
+
+/* Pathway */
+#pathway-svg{display:block}
+
+/* Detail panel */
+#detail{position:absolute;right:0;top:0;bottom:0;width:350px;background:var(--surface);border-left:1px solid var(--border2);transform:translateX(100%);transition:transform .2s ease;display:flex;flex-direction:column;z-index:30;overflow:hidden}
+#detail.open{transform:translateX(0)}
+.dtop{padding:15px 15px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.dclose{float:right;background:none;border:none;cursor:pointer;color:var(--text3);font-size:18px;line-height:1;margin:-3px -3px 0 0}
+.dclose:hover{color:var(--text)}
+.did{font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:3px}
+.dtitle{font-size:15px;font-weight:500;color:var(--text);margin-bottom:4px;line-height:1.3}
+.dmeta{font-size:11px;color:var(--text2)}
+.dbody{padding:13px 15px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:13px}
+.dlbl{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+.dtools{display:flex;flex-wrap:wrap;gap:3px}
+.dtool{font-family:var(--mono);font-size:10px;padding:3px 7px;border-radius:4px;background:rgba(74,222,128,0.1);color:var(--accent);border:1px solid rgba(74,222,128,0.18)}
+.dtopic{font-size:11px;color:var(--text2);padding:2px 0;border-bottom:1px solid var(--border)}
+.dtopic:last-child{border-bottom:none}
+.dobj{font-size:11px;color:var(--text2);padding:3px 0;line-height:1.5}
+.dobj::before{content:'→ ';font-family:var(--mono)}
+.dobj.C::before{color:var(--accent)}
+.dobj.L::before{color:var(--accent2)}
+.dobj.A::before{color:var(--accent3)}
+.dnotable{font-size:11px;color:var(--text);line-height:1.6;padding:10px 11px;background:var(--surface2);border-radius:var(--radius);border-left:2px solid var(--accent)}
+.daibadge{display:inline-block;padding:3px 8px;border-radius:4px;font-family:var(--mono);font-size:10px;font-weight:500}
+.dasmt{font-size:11px;color:var(--text2);line-height:1.7}
+.dasmt b{color:var(--accent3);font-weight:500;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <span class="header-label">UMSI</span>
+    <h1>Data &amp; Analytics Curriculum Explorer</h1>
+    <span class="pill" id="cpill">15 courses · WN/FA 2026</span>
+  </div>
+  <div class="legend">
+    <div class="li"><div class="ld" style="background:#4ade80"></div>Competency (C)</div>
+    <div class="li"><div class="ld" style="background:#22d3ee"></div>Literacy (L)</div>
+    <div class="li"><div class="ld" style="background:#f59e0b"></div>Awareness (A)</div>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sb-sec">
+      <div class="sb-lbl">Views</div>
+      <button class="nav-btn active" onclick="switchView('cards')" id="nv-cards"><span class="ni">⊞</span>Course cards</button>
+      <button class="nav-btn" onclick="switchView('objectives')" id="nv-objectives"><span class="ni">◈</span>Objectives matrix</button>
+      <button class="nav-btn" onclick="switchView('tools')" id="nv-tools"><span class="ni">⚙</span>Tool map</button>
+      <button class="nav-btn" onclick="switchView('pedagogy')" id="nv-pedagogy"><span class="ni">◻</span>Pedagogy</button>
+      <button class="nav-btn" onclick="switchView('pathway')" id="nv-pathway"><span class="ni">→</span>Pathway flow</button>
+    </div>
+    <div class="sb-sec" style="flex:1">
+      <div class="sb-lbl">Filter by level</div>
+      <button class="fb active" onclick="setFilter('all')" id="ff-all"><span class="fd" style="background:var(--text2)"></span><span class="fl">All levels</span><span class="fc">15</span></button>
+      <button class="fb" onclick="setFilter('500')" id="ff-500"><span class="fd" style="background:#4ade80"></span><span class="fl">500-level</span><span class="fc">7</span></button>
+      <button class="fb" onclick="setFilter('600')" id="ff-600"><span class="fd" style="background:#22d3ee"></span><span class="fl">600-level</span><span class="fc">7</span></button>
+      <button class="fb" onclick="setFilter('700')" id="ff-700"><span class="fd" style="background:#f59e0b"></span><span class="fl">700 (Mastery)</span><span class="fc">1</span></button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <div class="view active" id="view-cards">
+      <div class="scroll"><div class="cards-grid" id="cards-grid"></div></div>
+      <div class="hint">Click any card to explore · Syllabus data: WN 2026 / FA 2025</div>
+    </div>
+
+    <div class="view" id="view-objectives">
+      <div class="scroll" style="padding:0">
+        <table class="obj-table">
+          <thead><tr>
+            <th>Course</th>
+            <th style="color:#4ade80">● Competency (C)</th>
+            <th style="color:#22d3ee">● Literacy (L)</th>
+            <th style="color:#f59e0b">● Awareness (A)</th>
+          </tr></thead>
+          <tbody id="obj-tbody"></tbody>
+        </table>
+      </div>
+      <div class="hint">C = can do independently · L = enough to participate in team · A = aware it exists</div>
+    </div>
+
+    <div class="view" id="view-tools">
+      <div class="scroll">
+        <div style="margin-bottom:12px;font-size:11px;color:var(--text2)">All tools mentioned in current syllabi. Click a course badge to open details.</div>
+        <div class="tool-grid" id="tool-grid"></div>
+      </div>
+      <div class="hint">Python appears in 9/15 courses · R appears only in SI 544</div>
+    </div>
+
+    <div class="view" id="view-pedagogy">
+      <div class="scroll"><div class="ped-grid" id="ped-grid"></div></div>
+      <div class="hint">Assessment structures extracted from WN 2026 / FA 2025 syllabi</div>
+    </div>
+
+    <div class="view" id="view-pathway">
+      <div class="scroll" style="overflow:auto">
+        <svg id="pathway-svg" style="display:block"></svg>
+      </div>
+      <div class="hint">Hover to highlight connections · <span style="color:#22d3ee">cyan = prereqs</span> · <span style="color:#f59e0b">amber = dependents</span> · click to open details</div>
+    </div>
+
+    <div id="detail">
+      <div class="dtop">
+        <button class="dclose" onclick="closeDetail()">×</button>
+        <div class="did" id="d-id"></div>
+        <div class="dtitle" id="d-title"></div>
+        <div class="dmeta" id="d-meta"></div>
+      </div>
+      <div class="dbody">
+        <div><div class="dlbl">Tools &amp; technologies</div><div class="dtools" id="d-tools"></div></div>
+        <div><div class="dlbl">AI policy</div><div class="daibadge" id="d-ai"></div></div>
+        <div><div class="dlbl">Key topics</div><div id="d-topics"></div></div>
+        <div id="d-C-wrap"><div class="dlbl" style="color:#4ade80">● Competency outcomes</div><div id="d-C"></div></div>
+        <div id="d-L-wrap"><div class="dlbl" style="color:#22d3ee">● Literacy outcomes</div><div id="d-L"></div></div>
+        <div id="d-A-wrap"><div class="dlbl" style="color:#f59e0b">● Awareness outcomes</div><div id="d-A"></div></div>
+        <div><div class="dlbl">Pedagogy</div><div class="dasmt" id="d-ped"></div></div>
+        <div><div class="dlbl">Assessment</div><div class="dasmt" id="d-asmt"></div></div>
+        <div><div class="dlbl">Notable</div><div class="dnotable" id="d-notable"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COURSES=[{"id":"506","level":"500","title":"Programming I","term":"WN 2026","instructor":"Anthony Whyte","tools":["Python 3","CSV/JSON modules","requests","Web APIs","O'Reilly platform"],"topics":["Variables/types/operators","Data structures (lists, dicts, sets)","Control flow","Functions","File I/O (CSV, JSON)","Web APIs","Exceptions & debugging","Modules & program design"],"obj_C":["Write Python programs for informatics tasks","Access web APIs and parse JSON","Handle CSV/JSON file I/O","Debug programs systematically"],"obj_L":[],"obj_A":[],"assessment":{"problem_sets":"63% (1900 pts)","exams":"37% (1100 pts \u2014 2 paper exams)"},"pedagogy":"Lecture + lab; weekly problem sets; auto-graded submissions","ai_policy":"Not specified","notable":"No prior programming experience required. Serves as gateway to almost all D&A courses."},{"id":"507","level":"500","title":"Intermediate Programming","term":"WN 2026","instructor":"Bobby Madamanchi, Naren Doraiswamy","tools":["Python 3","pytest","Git","Web APIs/JSON","virtual environments","ABCs"],"topics":["OOP & program design","Recursion & call stack","Encapsulation & object interaction","Linked structures & generators","Designing for testability","Trees, BSTs, heaps, graphs","Traversal algorithms, shortest paths","APIs as contracts & caching","Dynamic programming","AI-assisted engineering"],"obj_C":["Devise/implement computational solutions for data analysis","Write clean, modular, documented Python","Implement data structures & algorithms","Debug using systematic techniques","Manage Python dev environments","Access files and Web APIs (CSV, JSON)","Verify, critique, and reject AI-generated code","Apply recursive thinking appropriately"],"obj_L":[],"obj_A":[],"assessment":{"homeworks":"40% (7)","projects":"30% (3)","take_home_exam":"15%","final_project":"15%"},"pedagogy":"3-phase lecture + lab; AI_LOG.md required for AI usage; attendance incentivizes flexible deadlines","ai_policy":"Explicitly taught in Phase III; must verify/reject/document all AI use; AI_LOG.md required","notable":"Must complete ALL projects & homeworks for an A. AI critically evaluated, not banned."},{"id":"544","level":"500","title":"Introduction to Statistics and Data Analysis","term":"FA 2025","instructor":"Bobby Madamanchi","tools":["R","RStudio","tidyverse","ggplot2"],"topics":["Descriptive stats & probability","Data wrangling & visualization","Sampling & bootstrapping","Confidence intervals","Hypothesis testing","Simple linear regression","Multiple regression","Inference for regression"],"obj_C":["Import & tidy data in R","Create data visualizations","Compute summary statistics","Apply probability concepts","Run simple & categorical linear regression"],"obj_L":["Confidence intervals","Hypothesis testing","Regression diagnostics","Interactions","Multiple regression","R programming language"],"obj_A":["Confidence bands","Prediction intervals"],"assessment":{"quizzes":"7 quizzes","exams":"3 exams (Exams 1-3)","project":"Present"},"pedagogy":"Lecture + discussion sections; exam-heavy; one final project","ai_policy":"Not specified","notable":"R-based \u2014 the only course in the D&A cluster not using Python. Real-world datasets across sports, business, music, economics, public policy."},{"id":"564","level":"500","title":"SQL and Databases","term":"WN 2026","instructor":"Michael Hess","tools":["SQL","MySQL","Python (database interfaces)","O'Reilly"],"topics":["Relational model & schema design","SQL querying (SELECT, WHERE, GROUP BY, JOIN)","Aggregate functions","Table creation/update/delete","Keys & relationships","Normal forms & deduplication","Performance & indexing","Advanced SQL features","Evolution of SQL/database technology"],"obj_C":["Identify when to use which RDBMS","Write efficient SQL queries","Create, insert, update, delete tables","Define relationships using keys","Handle duplicate data with normal forms","Use advanced SQL (GROUP BY, JOIN, aggregates)","Recognize and fix performance issues","Build advanced indexes"],"obj_L":[],"obj_A":["NoSQL and when to use vs RDBMS","Evolution of SQL/database technology"],"assessment":{"homeworks":"Weekly HW (due Tues 6:30pm)","midterm":"In-class exam","final_project":"Present"},"pedagogy":"Narrative framing as 'Borromean Digital' employee; lecture + weekly HW; graded on both correctness and professional communication","ai_policy":"GenAI explicitly PROHIBITED \u2014 failing grade for use","notable":"Uses creative 'workplace simulation' framing. First 7-9 weeks: SQL queries; final weeks: table creation, Python interfaces."},{"id":"568","level":"500","title":"Becoming a Data Scientist","term":"WN 2026","instructor":"Michael Hess, Jackie Wolf","tools":["Python","Jupyter"],"topics":["What is data science / data scientist career","Technical report writing","Communicating to technical & non-technical audiences","Ethical considerations in data science","Subfields of data science","Case studies & simulations"],"obj_C":["Write technical reports","Communicate results to varied stakeholders","Navigate ethical dilemmas in data science"],"obj_L":[],"obj_A":["Various subfields of data science"],"assessment":{"in_class_labs":"20%","homework":"20%","projects":"60%"},"pedagogy":"Mix of lecture, guest speakers, in-class skill-building, team projects; programming assignments capped at 3 hours","ai_policy":"Not specified","notable":"Bridge/capstone for students completing SI 618, oriented toward career readiness not new technical content."},{"id":"602","level":"600","title":"Mathematical Foundations for Applied Data Science","term":"WN 2026 (likely)","instructor":"Alex McLeod","tools":["Python","NumPy","SciPy"],"topics":["Math basics (sets, logs, derivatives, integrals)","Linear algebra (vectors, matrices, eigendecomposition, OLS)","Probability (permutations, expectation, variance, Bayes)","Statistics (CLT, hypothesis testing, OLS, logistic regression)","Optimization (gradient descent, objective functions)"],"obj_C":["Evaluate set/log/exponent expressions","Apply vector and matrix operations","Solve systems of linear equations","Compute probability and expectation","Apply CLT and hypothesis testing","Perform OLS and logistic regression","Apply optimization to find model parameters"],"obj_L":["Connection between matrix inverse and function inverse","Relationship between matrix and eigenvalue-eigenvector pairs","Significance of determinant = 0"],"obj_A":["Adjacency matrices","Advanced probability distributions"],"assessment":{"homework":"Present","monthly_tutorial":"Present"},"pedagogy":"Lecture + monthly tutorial sessions; 5 units (Math Basics, Linear Algebra, Probability, Statistics, Optimization)","ai_policy":"Not specified","notable":"Gateway to ML cluster (670, 671). Recommended text: 'Essential Math for Data Science' by Nield (free via O'Reilly)."},{"id":"608","level":"600","title":"Networks","term":"FA 2025","instructor":"Ceren Budak","tools":["Python","NetworkX","Gephi","Perusall"],"topics":["Basic network concepts & metrics","Characterizing, modeling, analyzing networks","Network generation models","Community detection","Information diffusion","Social networks & web networks","Applications: information retrieval, social computing"],"obj_C":["Understand basic concepts and metrics in network analysis","Characterize, model, and analyze a network","Utilize tools to manage, measure, visualize, and analyze networks","Apply network analysis to real-world problems"],"obj_L":[],"obj_A":[],"assessment":{"paper_presentations":"15%","homeworks":"30% (4 HWs)","midterm":"15%","project":"40% (proposal 4%, midterm eval 8%, presentation 8%, report 20%)"},"pedagogy":"Lecture + lab + paper discussion; group project; Perusall for readings; no late submissions","ai_policy":"Not specified","notable":"Heavily research-oriented; students present papers weekly. Cross-domain: D&A + Social & Ethics. Textbook: Easley & Kleinberg 'Networks, Crowds, and Markets'."},{"id":"618","level":"600","title":"Data Manipulation and Analysis","term":"WN 2026","instructor":"Chris Teplovs","tools":["Python","Jupyter","pandas","matplotlib","seaborn","scikit-learn","NLTK","Dask","Spark","SQL","polars"],"topics":["Data loading/cleaning/manipulation","Exploratory data analysis","Statistical analysis & ANOVA","Data visualization","Text & NLP basics","ML classification","PCA & clustering","Scalable processing (polars, Dask, Spark)","Generative AI workflows"],"obj_C":["Use Python/Jupyter end-to-end for data analysis","Load/manipulate CSV, JSON, unstructured text, SQL results","Filter, sort, select, aggregate with pandas"],"obj_L":["Create visualizations with matplotlib/seaborn","Run parallel/distributed analysis (Dask, Spark)","Extract data via SQL","Build ML pipeline with scikit-learn","Use classifier"],"obj_A":["Network description and basic analysis","NLP common techniques"],"assessment":{"in_class_notebooks":"~20%","homework":"~40%","final_project":"~40% (4 milestones)"},"pedagogy":"Team-Based Learning (TBL); in-class notebooks; weekly HW; group final project with 4 milestones","ai_policy":"Permitted with reflection; discussed explicitly in final session","notable":"Central hub of D&A pathway \u2014 prereq for 568, 608, 630, 650, 670, 671, and mastery. Uses C/L/A competency framework."},{"id":"630","level":"600","title":"Natural Language Processing: Algorithms and Applications","term":"WN 2026","instructor":"Jiayu Zhou","tools":["Python","PyTorch/TensorFlow","HuggingFace Transformers","NLTK","spaCy"],"topics":["Linguistic & computational background","Morphology, syntax, semantics, discourse","Parsing, POS tagging, text generation","Text classification, sentiment analysis, summarization","Machine translation, QA, information extraction","Human/social factors in language","Deep neural networks (RNNs, CNNs, Transformers, attention)"],"obj_C":["Learn basic NLP principles and algorithms","Learn computational techniques for robust NLP systems","Develop advanced software development skills for NLP"],"obj_L":["Gain insight into open NLP research problems","Become familiar with deep learning frameworks"],"obj_A":[],"assessment":{"homeworks":"40% (4: text classification, word vectors, deep learning x2)","final_exam":"20%","project":"30% (proposal 5%, interim 10%, final 15%)","lecture_notes":"10%"},"pedagogy":"Lecture + weekly readings; 5 textbooks (Jurafsky & Martin primary); Piazza for Q&A","ai_policy":"Not specified","notable":"Most theoretically deep course in D&A cluster. Cross-listed with EECS. 5 textbooks, research-paper focus."},{"id":"644","level":"600","title":"Advanced SQL & Databases","term":"WN 2026","instructor":"Michael Hess, Ben Mullins","tools":["MySQL","PostgreSQL","MSSQL","MongoDB","Tableau","JSON in SQL"],"topics":["Normalization vs denormalization","DDL/DML, constraints, ACID","Subqueries, CTEs, recursive CTEs","Stored procedures","Window functions","Advanced queries (sets, upserts)","Postgres & MSSQL","SQL + Tableau for data viz","JSON in SQL","NoSQL (MongoDB, Elasticsearch intro)","GenAI and SQL"],"obj_C":["Write complex modular SQL (subqueries, CTEs, window functions)","Design and normalize schemas","Use stored procedures","Connect SQL to visualization tools (Tableau)","Work with JSON in SQL databases","Use NoSQL (MongoDB)"],"obj_L":[],"obj_A":[],"assessment":{"weekly_hw":"Present","midterm":"Present","professionalism":"Present"},"pedagogy":"Continuation of 'Borromean Digital' workplace simulation from 564; holistic evaluation including professionalism","ai_policy":"Not specified (contrast with 564 where GenAI is prohibited)","notable":"Direct sequel to SI 564 with same fictional company framing. Adds NoSQL, Tableau, stored procedures, GenAI+SQL."},{"id":"649","level":"600","title":"Information Visualization","term":"WN 2026","instructor":"Ramiro Serrano Vergel","tools":["Altair","D3.js","QGIS","Gephi","Perusall","AI visualization tools"],"topics":["Data abstraction & block model","Task-centered visualization","Visual encodings","Perception & cognition","Color design","Design principles","Evaluation methods","Multivariate & high-dimensional data","Interaction design","Network, hierarchy & graph layouts","Temporal & geospatial visualization","Narrative visualization"],"obj_C":["Define visualization requirements from data & tasks","Choose encodings & interactions with justification","Prototype interactive visualizations and iterate by critique","Evaluate visualizations empirically or heuristically","Implement end-to-end visualization pipelines","Communicate results to technical and nontechnical stakeholders"],"obj_L":[],"obj_A":[],"assessment":{"participation":"Present","projects":"Individual + group project","final_exam":"Present"},"pedagogy":"Active learning; lecture + design workshops + critique sessions; Perusall social annotations; 15-week project arc","ai_policy":"AI tools introduced in Week 9 workshop","notable":"Uniquely design/critique-focused in D&A cluster. Weekly critique culture. Covers geospatial (QGIS) and network viz (Gephi) as well as code-based (Altair, D3)."},{"id":"650","level":"600","title":"Information Retrieval","term":"FA 2025","instructor":"Ceren Budak","tools":["Python","Lucene/IR toolkits","text processing libraries"],"topics":["Text processing & inverted indexes","Vector space & probabilistic retrieval models","IR evaluation","Text categorization & filtering","Clustering & topic modeling","Deep learning for IR","Retrieval system design","Web search engines & crawling","Text similarity & semantic dimensionality reduction"],"obj_C":["Understand how search engines work","Write code for text indexing and retrieval","Analyze textual and semi-structured datasets","Build working IR systems","Evaluate IR systems"],"obj_L":["Understand limits of existing search technology","Know state of the art in IR research","Understand dynamics of the web via mathematical models","Understand text classification and clustering"],"obj_A":["Appreciate diversity of web texts","Appreciate size of the web"],"assessment":{"assignments":"4 individual assignments","participation":"Present","final_exam":"Present","project":"Present"},"pedagogy":"Lecture-based; 4 individual assignments; Perusall readings; group project","ai_policy":"Not specified","notable":"Cross-listed with EECS 549. Requires 507 + 618 as prereqs. Required textbooks: Zhai & Massung, Manning et al."},{"id":"670","level":"600","title":"Applied Machine Learning","term":"FA 2025","instructor":"David Jurgens","tools":["Python","scikit-learn","Keras","TensorFlow","Perusall"],"topics":["ML vs descriptive statistics","Supervised learning (regression, classification)","Feature engineering & normalization","Cross-validation, overfitting, data leakage","Model selection & evaluation","Ensembles","Deep learning architectures","Foundational models (zero-shot, few-shot, fine-tuning, CoT)","Unsupervised learning: dimensionality reduction & clustering","Algorithmic bias, transparency, fairness"],"obj_C":["Train/apply regression & classification estimators in scikit-learn","Prepare input data (normalization, feature engineering)","Evaluate and interpret estimator results","Detect/prevent overfitting and data leakage","Use cross-validation for model selection","Select appropriate ML method for given scenario","Apply deep learning and explain architectures","Apply zero-shot, k-shot, fine-tuning, CoT for foundational models","Identify limitations of ML solutions"],"obj_L":["Evaluate tradeoffs between ML methods (speed, accuracy, complexity)","Optimize classifier for various metrics","Identify algorithmic bias, transparency, and fairness issues"],"obj_A":["Mitigate algorithmic bias and fairness issues"],"assessment":{"assignments":"Present","project":"Present","exam":"Present"},"pedagogy":"Lecture + Perusall readings; application-focused over theory; explicitly positions itself relative to CS/stats ML courses","ai_policy":"Not specified","notable":"Includes foundational models / LLMs (zero-shot, few-shot, fine-tuning, CoT) \u2014 most current course in cluster. Uses C/L/A framework. Covers fairness/bias as explicit competency."},{"id":"671","level":"600","title":"Data Mining: Methods and Applications","term":"FA 2025","instructor":"Jinseok Kim, Shan Randhawa","tools":["Python","NumPy","pandas","scikit-learn"],"topics":["Introduction to knowledge discovery","Mining itemsets & association rules","Mining matrix data","Mining sequence & text data","Mining time-series data (I & II)","Mining network data","Mining streaming data","Mining embedded representations","Experiments: bandits & causal inference","Interpretable models & data science ethics"],"obj_C":["Describe basic principles of knowledge discovery","Perform data mining tasks (patterns, associations, classification, clustering, ranking, prediction, outlier detection)","Formulate real-world problems as data genres (matrices, item sets, sequences, time series, streams, graphs)","Select appropriate data mining techniques","Apply state-of-the-art data mining techniques"],"obj_L":["Demonstrate how real-world problems map to data genres","Identify major DM problems for different data types","Discuss applications across disciplines"],"obj_A":[],"assessment":{"homeworks":"3 HWs","midterm":"In-class closed book","quiz":"In-class quiz week 12","final_project":"Report + video (due last week)","final_exam":"60 min in-class"},"pedagogy":"Lecture + lab each week; research-oriented with paper readings; 72-hour grace period buffer for semester","ai_policy":"Not specified","notable":"Complement to 670 (not substitute): where 670 focuses on applying ML, 671 focuses on discovering patterns in diverse data types. Cross-listed as SI 721 (doctoral level)."},{"id":"699.X05","level":"600","title":"Mastery: Big Data Analytics","term":"WI 2026","instructor":"Justine Zhang","tools":["Python","Jupyter","pandas","any appropriate analysis tools"],"topics":["Dataset documentation and critique","Formulating defensible claims from data","Data collection & description","Exploratory analysis & interpretation","Full capstone data science project"],"obj_C":["Design and execute an end-to-end data science project","Critically evaluate datasets (what they contain, represent, omit)","Formulate interesting and defensible claims","Interpret numbers and articulate significance"],"obj_L":[],"obj_A":[],"assessment":{"self_intro":"2%","mini_project":"10%","proposal":"10%","checkpoints":"30% (3x10%)","final_report":"30% (draft 10% + final 20%)","peer_feedback":"10% (5x2%)","coworking":"4%","reflection":"4%"},"pedagogy":"Team-based capstone; heavy peer feedback culture; co-working sessions; emphasis on critical data thinking over technical novelty","ai_policy":"Not specified","notable":"Framed as 'making interesting and defensible claims' \u2014 explicitly epistemological, not just technical. Most assessment via iterative project milestones and peer feedback."}];
+
+// ── prereqs (D&A cluster subset) ──
+const PREREQS = {
+  '507':['506'], '539':['506'], '568':['618'],
+  '602':['506','544'], '608':['507','618'],
+  '618':['507','544'], '630':['507','544','618'],
+  '644':['564','506','504'], '649':['506','507','544'],
+  '650':['507','618'], '670':['507','544','618','602'],
+  '671':['507','544','618','602'],
+  '699.X05':['504','507','544','568','602','618','670','671']
+};
+
+const LEVEL_COLORS = {'500':'#4ade80','600':'#22d3ee','700':'#f59e0b'};
+let activeFilter = 'all';
+let activeView = 'cards';
+
+function getFiltered() {
+  if(activeFilter==='all') return COURSES;
+  return COURSES.filter(c=>c.level===activeFilter);
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.fb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('ff-'+f).classList.add('active');
+  renderCurrent();
+}
+
+function switchView(v) {
+  activeView = v;
+  ['cards','objectives','tools','pedagogy','pathway'].forEach(vv=>{
+    document.getElementById('nv-'+vv).classList.toggle('active',vv===v);
+    document.getElementById('view-'+vv).classList.toggle('active',vv===v);
+  });
+  closeDetail();
+  renderCurrent();
+}
+
+function renderCurrent() {
+  if(activeView==='cards') renderCards();
+  else if(activeView==='objectives') renderObjectives();
+  else if(activeView==='tools') renderTools();
+  else if(activeView==='pedagogy') renderPedagogy();
+  else if(activeView==='pathway') renderPathway();
+}
+
+// ── AI policy helper ──
+function aiInfo(p) {
+  if(!p||p==='Not specified') return {cls:'',label:'Not specified'};
+  if(p.toLowerCase().includes('prohibit')||p.toLowerCase().includes('ban')||p.toLowerCase().includes('fail')) return {cls:'ai-ban',label:'AI banned'};
+  if(p.toLowerCase().includes('taught')||p.toLowerCase().includes('explicitly')) return {cls:'ai-on',label:'AI taught'};
+  if(p.toLowerCase().includes('permit')||p.toLowerCase().includes('allowed')||p.toLowerCase().includes('ok')) return {cls:'ai-ok',label:'AI permitted'};
+  return {cls:'',label:'Not specified'};
+}
+
+// ── Cards ──
+function renderCards() {
+  const filtered = getFiltered();
+  document.getElementById('cpill').textContent = filtered.length+' courses · WN/FA 2026';
+  document.getElementById('cards-grid').innerHTML = filtered.map(c=>{
+    const lc = LEVEL_COLORS[c.level]||'#888';
+    const ai = aiInfo(c.ai_policy);
+    const pyTools = c.tools.filter(t=>t.toLowerCase().includes('python')||t==='R'||t==='Jupyter'||t==='pandas'||t==='scikit-learn'||t==='Keras'||t==='Altair'||t==='D3.js'||t.includes('SQL')||t==='NetworkX');
+    const toolHtml = c.tools.slice(0,6).map(t=>{
+      const isPy = t.includes('Python')||t==='Jupyter'||t==='pandas'||t==='scikit-learn'||t==='Keras';
+      const isR = t==='R'||t==='RStudio'||t==='tidyverse'||t==='ggplot2';
+      return `<span class="tt ${isPy?'py':isR?'r':''}">${t}</span>`;
+    }).join('')+(c.tools.length>6?`<span class="tt">+${c.tools.length-6}</span>`:'');
+    return `<div class="card" style="border-top-color:${lc}" onclick="showDetail('${c.id}')">
+      ${ai.cls?`<span class="ai-tag ${ai.cls}">${ai.label}</span>`:''}
+      <div class="card-id">SI ${c.id} · ${c.level}-level · ${c.term}</div>
+      <div class="card-title">${c.title}</div>
+      <div class="card-inst">${c.instructor}</div>
+      <div class="card-tools">${toolHtml}</div>
+      <div class="card-obj-count">
+        ${c.obj_C.length?`<span class="oc oc-C">C:${c.obj_C.length}</span>`:''}
+        ${c.obj_L.length?`<span class="oc oc-L">L:${c.obj_L.length}</span>`:''}
+        ${c.obj_A.length?`<span class="oc oc-A">A:${c.obj_A.length}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Objectives matrix ──
+function renderObjectives() {
+  const filtered = getFiltered();
+  document.getElementById('obj-tbody').innerHTML = filtered.map(c=>`
+    <tr>
+      <td><div class="oid" onclick="showDetail('${c.id}')">SI ${c.id}</div><div class="otitle">${c.title}</div></td>
+      <td>${c.obj_C.map(o=>`<span class="chip cC">${o}</span>`).join('')||'<span style="color:var(--text3);font-size:10px">—</span>'}</td>
+      <td>${c.obj_L.map(o=>`<span class="chip cL">${o}</span>`).join('')||'<span style="color:var(--text3);font-size:10px">—</span>'}</td>
+      <td>${c.obj_A.map(o=>`<span class="chip cA">${o}</span>`).join('')||'<span style="color:var(--text3);font-size:10px">—</span>'}</td>
+    </tr>`).join('');
+}
+
+// ── Tool map ──
+function renderTools() {
+  const filtered = getFiltered();
+  const filteredIds = new Set(filtered.map(c=>c.id));
+  const toolMap = {};
+  COURSES.filter(c=>filteredIds.has(c.id)).forEach(c=>{
+    c.tools.forEach(t=>{
+      if(!toolMap[t]) toolMap[t]=[];
+      toolMap[t].push(c.id);
+    });
+  });
+  const sorted = Object.entries(toolMap).sort((a,b)=>b[1].length-a[1].length);
+  document.getElementById('tool-grid').innerHTML = sorted.map(([tool,ids])=>`
+    <div class="tcrd">
+      <div class="tname">${tool} <span style="color:var(--text3);font-weight:400">(${ids.length})</span></div>
+      <div class="tbadges">${ids.map(id=>`<span class="tbadge" onclick="showDetail('${id}')">SI ${id}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+// ── Pedagogy ──
+function renderPedagogy() {
+  const filtered = getFiltered();
+  document.getElementById('ped-grid').innerHTML = filtered.map(c=>{
+    const asmtRows = Object.entries(c.assessment).map(([k,v])=>`
+      <div class="prow"><span class="pk">${k.replace(/_/g,' ')}</span><span class="pv">${v}</span></div>`).join('');
+    const ai = aiInfo(c.ai_policy);
+    return `<div class="pcrd" onclick="showDetail('${c.id}')">
+      <div class="pid">SI ${c.id}</div>
+      <div class="ptitle">${c.title}</div>
+      ${asmtRows}
+      ${ai.cls?`<div class="prow"><span class="pk">AI</span><span class="pv ai-tag ${ai.cls}" style="position:static;font-size:8px">${ai.label}</span></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ── Pathway SVG ──
+function renderPathway() {
+  const filtered = getFiltered();
+  const filteredIds = new Set(filtered.map(c=>c.id));
+
+  const cols = {
+    '500': filtered.filter(c=>c.level==='500'),
+    '600': filtered.filter(c=>c.level==='600'),
+    '700': filtered.filter(c=>c.level==='700')
+  };
+
+  const NW=110, NH=32, GAPX=60, GAPY=8, PADX=20, PADY=40;
+  const positions = {};
+  const colX = {'500':PADX, '600':PADX+NW+GAPX+40, '700':PADX+2*(NW+GAPX)+80};
+
+  Object.entries(cols).forEach(([level, courses])=>{
+    courses.forEach((c,i)=>{
+      positions[c.id]={ x: colX[level], y: PADY + i*(NH+GAPY) };
+    });
+  });
+
+  const maxY = Math.max(...Object.values(positions).map(p=>p.y))+NH+PADY;
+  const svgW = PADX + 2*(NW+GAPX) + 80 + NW + PADX;
+
+  const svg = document.getElementById('pathway-svg');
+  svg.setAttribute('width', svgW);
+  svg.setAttribute('height', maxY);
+  svg.setAttribute('viewBox', `0 0 ${svgW} ${maxY}`);
+
+  // Three arrow markers: default (dim), prereq (upstream, cyan), dependent (downstream, amber)
+  let html = `<defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#333636" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-pre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-dep" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>`;
+
+  // Level labels
+  [['500','#4ade80','Gateway'],['600','#22d3ee','Advanced'],['700','#f59e0b','Mastery']].forEach(([lv,col,label])=>{
+    if(colX[lv]!==undefined)
+      html+=`<text x="${colX[lv]+NW/2}" y="22" text-anchor="middle" fill="${col}" font-size="9" font-family="IBM Plex Mono,monospace" opacity="0.7">${lv}-level · ${label}</text>`;
+  });
+
+  // Edges — each gets data-src and data-tgt for hover lookup
+  filtered.forEach(c=>{
+    const prereqs = PREREQS[c.id]||[];
+    const tp = positions[c.id];
+    if(!tp) return;
+    prereqs.forEach(pid=>{
+      const sp = positions[pid];
+      if(!sp||!filteredIds.has(pid)) return;
+      const x1=sp.x+NW, y1=sp.y+NH/2, x2=tp.x, y2=tp.y+NH/2;
+      const mx=(x1+x2)/2;
+      html+=`<path class="p-edge" data-src="${pid}" data-tgt="${c.id}"
+        d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"
+        fill="none" stroke="#333636" stroke-width="1"
+        marker-end="url(#arr)" style="transition:all .15s"/>`;
+    });
+  });
+
+  // Nodes — each gets data-id for hover lookup
+  filtered.forEach(c=>{
+    const p = positions[c.id];
+    if(!p) return;
+    const lc = LEVEL_COLORS[c.level]||'#555';
+    const depCount = filtered.filter(fc=>(PREREQS[fc.id]||[]).includes(c.id)).length;
+    const bw = depCount>3?2:depCount>1?1.5:0.5;
+    const shortTitle = c.title.length>17?c.title.slice(0,16)+'…':c.title;
+    html+=`<g class="p-node" data-id="${c.id}" style="cursor:pointer;transition:opacity .15s"
+        onclick="showDetail('${c.id}')"
+        onmouseenter="pathHover('${c.id}')"
+        onmouseleave="pathClear()">
+      <rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="5"
+        fill="var(--surface2)" stroke="${lc}" stroke-width="${bw}"
+        style="transition:all .15s"/>
+      <text x="${p.x+NW/2}" y="${p.y+11}" text-anchor="middle" dominant-baseline="central"
+        fill="${lc}" font-size="9" font-family="IBM Plex Mono,monospace" font-weight="500">${c.id}</text>
+      <text x="${p.x+NW/2}" y="${p.y+23}" text-anchor="middle" dominant-baseline="central"
+        fill="#8a8780" font-size="7.5" font-family="IBM Plex Sans,sans-serif">${shortTitle}</text>
+    </g>`;
+  });
+
+  svg.innerHTML = html;
+}
+
+// ── Pathway hover interactions ──
+function pathHover(id) {
+  const prereqs  = new Set(PREREQS[id]||[]);
+  const dependents = new Set(
+    COURSES.filter(c=>(PREREQS[c.id]||[]).includes(id)).map(c=>c.id)
+  );
+
+  // Nodes
+  document.querySelectorAll('.p-node').forEach(el=>{
+    const nid = el.dataset.id;
+    if(nid===id) {
+      // hovered node: full brightness, white outline glow
+      el.style.opacity='1';
+      el.querySelector('rect').style.filter='brightness(1.4)';
+      el.querySelector('rect').style.strokeWidth='2';
+    } else if(prereqs.has(nid)) {
+      // upstream prereq: cyan tint
+      el.style.opacity='1';
+      el.querySelector('rect').style.filter='brightness(1.2)';
+      el.querySelector('rect').style.stroke='#22d3ee';
+      el.querySelector('rect').style.strokeWidth='1.5';
+    } else if(dependents.has(nid)) {
+      // downstream dependent: amber tint
+      el.style.opacity='1';
+      el.querySelector('rect').style.filter='brightness(1.2)';
+      el.querySelector('rect').style.stroke='#f59e0b';
+      el.querySelector('rect').style.strokeWidth='1.5';
+    } else {
+      // unrelated: fade out
+      el.style.opacity='0.18';
+      el.querySelector('rect').style.filter='';
+    }
+  });
+
+  // Edges
+  document.querySelectorAll('.p-edge').forEach(el=>{
+    const src=el.dataset.src, tgt=el.dataset.tgt;
+    const isPrereqEdge  = tgt===id && prereqs.has(src);
+    const isDependentEdge = src===id && dependents.has(tgt);
+    if(isPrereqEdge) {
+      el.style.stroke='#22d3ee';
+      el.style.strokeWidth='1.8';
+      el.style.opacity='1';
+      el.setAttribute('marker-end','url(#arr-pre)');
+    } else if(isDependentEdge) {
+      el.style.stroke='#f59e0b';
+      el.style.strokeWidth='1.8';
+      el.style.opacity='1';
+      el.setAttribute('marker-end','url(#arr-dep)');
+    } else {
+      el.style.opacity='0.06';
+      el.style.strokeWidth='1';
+      el.setAttribute('marker-end','url(#arr)');
+    }
+  });
+}
+
+function pathClear() {
+  document.querySelectorAll('.p-node').forEach(el=>{
+    el.style.opacity='1';
+    const rect=el.querySelector('rect');
+    rect.style.filter='';
+    rect.style.stroke='';
+    rect.style.strokeWidth='';
+  });
+  document.querySelectorAll('.p-edge').forEach(el=>{
+    el.style.opacity='1';
+    el.style.stroke='#333636';
+    el.style.strokeWidth='1';
+    el.setAttribute('marker-end','url(#arr)');
+  });
+}
+
+// ── Detail panel ──
+function showDetail(id) {
+  const c = COURSES.find(x=>x.id===id);
+  if(!c) return;
+  document.getElementById('d-id').textContent = `SI ${c.id} · ${c.level}-level · ${c.term}`;
+  document.getElementById('d-title').textContent = c.title;
+  document.getElementById('d-meta').textContent = c.instructor;
+  document.getElementById('d-tools').innerHTML = c.tools.map(t=>`<span class="dtool">${t}</span>`).join('');
+  const ai = aiInfo(c.ai_policy);
+  const aiEl = document.getElementById('d-ai');
+  aiEl.textContent = c.ai_policy||'Not specified';
+  aiEl.className = 'daibadge '+(ai.cls==='ai-ban'?'ai-ban':ai.cls==='ai-on'?'ai-on':ai.cls==='ai-ok'?'ai-ok':'');
+  aiEl.style.cssText = ai.cls===''?'color:var(--text3);background:var(--surface3)':'';
+  document.getElementById('d-topics').innerHTML = c.topics.map(t=>`<div class="dtopic">${t}</div>`).join('');
+  const cw=document.getElementById('d-C-wrap'),lw=document.getElementById('d-L-wrap'),aw=document.getElementById('d-A-wrap');
+  document.getElementById('d-C').innerHTML = c.obj_C.map(o=>`<div class="dobj C">${o}</div>`).join('');
+  document.getElementById('d-L').innerHTML = c.obj_L.map(o=>`<div class="dobj L">${o}</div>`).join('');
+  document.getElementById('d-A').innerHTML = c.obj_A.map(o=>`<div class="dobj A">${o}</div>`).join('');
+  cw.style.display=c.obj_C.length?'block':'none';
+  lw.style.display=c.obj_L.length?'block':'none';
+  aw.style.display=c.obj_A.length?'block':'none';
+  document.getElementById('d-ped').textContent = c.pedagogy;
+  document.getElementById('d-asmt').innerHTML = Object.entries(c.assessment).map(([k,v])=>`<b>${k.replace(/_/g,' ')}:</b> ${v}<br>`).join('');
+  document.getElementById('d-notable').textContent = c.notable;
+  document.getElementById('detail').classList.add('open');
+}
+
+function closeDetail(){document.getElementById('detail').classList.remove('open');}
+
+// Init
+renderCards();
+</script>
+</body>
+</html>

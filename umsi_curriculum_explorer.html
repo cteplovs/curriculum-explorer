@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UMSI MSI Curriculum Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f3ef;
+  --surface: #ffffff;
+  --surface2: #f0ede8;
+  --border: rgba(0,0,0,0.08);
+  --border2: rgba(0,0,0,0.14);
+  --text: #1a1916;
+  --text2: #6b6860;
+  --text3: #9c9a94;
+  --accent: #1a1916;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141311;
+    --surface: #1e1c19;
+    --surface2: #272420;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e5df;
+    --text2: #9c9a94;
+    --text3: #6b6860;
+    --accent: #e8e5df;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2);
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* Header */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.header-left { display: flex; align-items: baseline; gap: 12px; }
+.header-logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; font-weight: 500;
+  color: var(--text3);
+  letter-spacing: .08em; text-transform: uppercase;
+}
+h1 { font-size: 15px; font-weight: 500; color: var(--text); }
+.course-count {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; color: var(--text3);
+  background: var(--surface2);
+  padding: 3px 8px; border-radius: 20px;
+}
+
+/* Layout */
+.layout { display: flex; height: calc(100vh - 57px); }
+
+/* Sidebar */
+.sidebar {
+  width: 220px; min-width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+.sidebar-section { padding: 16px; border-bottom: 1px solid var(--border); }
+.sidebar-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--text3);
+  margin-bottom: 8px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: var(--radius-sm);
+  cursor: pointer; font-size: 13px; color: var(--text2);
+  transition: all .12s; border: none; background: none;
+  width: 100%; text-align: left;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--text); color: var(--bg); }
+.nav-icon { font-size: 14px; width: 18px; text-align: center; }
+
+.domain-pill {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 10px; border-radius: var(--radius-sm);
+  cursor: pointer; font-size: 12px; color: var(--text2);
+  transition: all .12s; border: none; background: none;
+  width: 100%; text-align: left;
+}
+.domain-pill:hover { background: var(--surface2); }
+.domain-pill.active { background: var(--surface2); color: var(--text); font-weight: 500; }
+.domain-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.domain-count {
+  margin-left: auto; font-family: 'DM Mono', monospace;
+  font-size: 10px; color: var(--text3);
+}
+
+/* Main content */
+.main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.main-content { flex: 1; overflow: hidden; position: relative; }
+
+/* Canvas views */
+.view { display: none; width: 100%; height: 100%; }
+.view.active { display: flex; flex-direction: column; }
+
+/* DAG */
+#dag-wrap {
+  flex: 1; overflow: auto; padding: 20px;
+  background: var(--bg);
+}
+#dag-svg { display: block; }
+
+/* Galaxy */
+#galaxy-wrap { flex: 1; position: relative; overflow: hidden; }
+#galaxy-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+/* Grid */
+#grid-wrap { flex: 1; overflow-y: auto; padding: 20px; }
+.course-grid-outer { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.course-card {
+  padding: 12px 14px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color .12s, box-shadow .12s;
+}
+.course-card:hover { border-color: var(--border2); box-shadow: var(--shadow); }
+.card-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; color: var(--text3); margin-bottom: 4px;
+}
+.card-title { font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--text); }
+.card-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.badge {
+  font-size: 9px; padding: 2px 6px; border-radius: 10px;
+  font-weight: 500; white-space: nowrap;
+}
+
+/* Sankey */
+#sankey-wrap { flex: 1; overflow: auto; padding: 20px; display: flex; align-items: center; justify-content: center; }
+#sankey-svg { max-width: 100%; }
+
+/* Detail panel */
+#detail {
+  width: 300px; min-width: 300px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform .2s ease;
+  position: absolute; right: 0; top: 0; bottom: 0; z-index: 20;
+}
+#detail.open { transform: translateX(0); }
+.detail-header {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.detail-close {
+  background: none; border: none; cursor: pointer;
+  color: var(--text3); font-size: 18px; float: right;
+  line-height: 1; padding: 2px; margin: -2px -2px 0 0;
+}
+.detail-close:hover { color: var(--text); }
+.detail-catalog {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; color: var(--text3); margin-bottom: 4px;
+}
+.detail-title { font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--text); }
+.detail-body { padding: 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.detail-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.stat { background: var(--surface2); border-radius: var(--radius-sm); padding: 8px; text-align: center; }
+.stat-val { font-size: 18px; font-weight: 600; color: var(--text); }
+.stat-lbl { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-top: 1px; }
+.section-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text3); margin-bottom: 6px;
+}
+.chip {
+  display: inline-block; padding: 3px 8px; border-radius: 5px;
+  font-size: 11px; background: var(--surface2);
+  border: 1px solid var(--border); margin: 2px;
+  cursor: pointer; color: var(--text2); transition: all .1s;
+  font-family: 'DM Mono', monospace;
+}
+.chip:hover { background: var(--surface); border-color: var(--border2); color: var(--text); }
+.detail-desc { font-size: 12px; line-height: 1.65; color: var(--text2); }
+
+/* Tooltip */
+#tooltip {
+  position: fixed; z-index: 200;
+  background: var(--text); color: var(--bg);
+  padding: 5px 10px; border-radius: var(--radius-sm);
+  font-size: 11px; pointer-events: none;
+  opacity: 0; transition: opacity .1s;
+  max-width: 220px; line-height: 1.4;
+}
+#tooltip.show { opacity: 1; }
+
+/* Level strip */
+.level-strip {
+  display: flex; gap: 6px; padding: 10px 20px 0;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.level-tag {
+  font-size: 10px; font-family: 'DM Mono', monospace;
+  padding: 3px 10px; border-radius: 12px;
+  border: 1px solid var(--border); color: var(--text3);
+  cursor: pointer; transition: all .1s;
+}
+.level-tag:hover { border-color: var(--border2); color: var(--text); }
+.level-tag.active { background: var(--text); color: var(--bg); border-color: transparent; }
+
+.view-hint {
+  font-size: 11px; color: var(--text3);
+  padding: 8px 20px 10px; flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <span class="header-logo">UMSI</span>
+    <h1>MSI Curriculum Explorer</h1>
+    <span class="course-count" id="count-badge">122 courses</span>
+  </div>
+  <span style="font-size:11px;color:var(--text3)">SI Graduate + Doctoral</span>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Views</div>
+      <button class="nav-item active" onclick="switchView('dag')" id="nav-dag">
+        <span class="nav-icon">⬡</span> Prerequisite graph
+      </button>
+      <button class="nav-item" onclick="switchView('galaxy')" id="nav-galaxy">
+        <span class="nav-icon">◉</span> Domain galaxy
+      </button>
+      <button class="nav-item" onclick="switchView('grid')" id="nav-grid">
+        <span class="nav-icon">⊞</span> Course grid
+      </button>
+      <button class="nav-item" onclick="switchView('sankey')" id="nav-sankey">
+        <span class="nav-icon">⇒</span> Pathway flows
+      </button>
+    </div>
+    <div class="sidebar-section" style="flex:1">
+      <div class="sidebar-label">Filter by domain</div>
+      <button class="domain-pill active" onclick="setFilter('all')" id="fp-all">
+        <span class="domain-dot" style="background:var(--text3)"></span>
+        All domains
+        <span class="domain-count" id="dc-all">122</span>
+      </button>
+      <div id="domain-filters-list"></div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="main-content" id="main-content">
+
+      <!-- DAG View -->
+      <div class="view active" id="view-dag">
+        <div id="dag-wrap">
+          <svg id="dag-svg"></svg>
+        </div>
+        <div class="view-hint">Click any course node to explore details and connections.</div>
+      </div>
+
+      <!-- Galaxy View -->
+      <div class="view" id="view-galaxy">
+        <div id="galaxy-wrap">
+          <canvas id="galaxy-canvas"></canvas>
+        </div>
+        <div class="view-hint">Courses clustered by domain. Node size = number of dependents. Click to explore.</div>
+      </div>
+
+      <!-- Grid View -->
+      <div class="view" id="view-grid">
+        <div id="grid-wrap">
+          <div class="course-grid-outer" id="course-grid-inner"></div>
+        </div>
+      </div>
+
+      <!-- Sankey View -->
+      <div class="view" id="view-sankey">
+        <div id="sankey-wrap">
+          <svg id="sankey-svg" height="480"></svg>
+        </div>
+        <div class="view-hint">Flow from course level → domain → mastery pathway. Thickness = course volume.</div>
+      </div>
+
+      <!-- Detail panel -->
+      <div id="detail">
+        <div class="detail-header">
+          <button class="detail-close" onclick="closeDetail()">×</button>
+          <div class="detail-catalog" id="d-catalog"></div>
+          <div class="detail-title" id="d-title"></div>
+        </div>
+        <div class="detail-body">
+          <div class="detail-stats">
+            <div class="stat"><div class="stat-val" id="d-credits">—</div><div class="stat-lbl">Credits</div></div>
+            <div class="stat"><div class="stat-val" id="d-prereqc">—</div><div class="stat-lbl">Prereqs</div></div>
+            <div class="stat"><div class="stat-val" id="d-depc">—</div><div class="stat-lbl">Dependents</div></div>
+          </div>
+          <div id="d-terms-s">
+            <div class="section-label">Offered</div>
+            <div class="detail-desc" id="d-terms"></div>
+          </div>
+          <div id="d-prereqs-s">
+            <div class="section-label">Prerequisites</div>
+            <div id="d-prereqs"></div>
+          </div>
+          <div id="d-deps-s">
+            <div class="section-label">Required for</div>
+            <div id="d-deps"></div>
+          </div>
+          <div>
+            <div class="section-label">Description</div>
+            <div class="detail-desc" id="d-desc"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+const DOMAIN_COLORS = {
+  "Data & Analytics":    {light:"#185FA5", bg:"#E6F1FB", text:"#0C447C"},
+  "UX & Design":         {light:"#534AB7", bg:"#EEEDFE", text:"#3C3489"},
+  "Libraries & Archives":{light:"#0F6E56", bg:"#E1F5EE", text:"#085041"},
+  "Health Informatics":  {light:"#993C1D", bg:"#FAECE7", text:"#712B13"},
+  "Social & Ethics":     {light:"#854F0B", bg:"#FAEEDA", text:"#633806"},
+  "Research Methods":    {light:"#993556", bg:"#FBEAF0", text:"#72243E"},
+  "Management & Org":    {light:"#3B6D11", bg:"#EAF3DE", text:"#27500A"},
+  "Software & Dev":      {light:"#A32D2D", bg:"#FCEBEB", text:"#791F1F"},
+  "General/Other":       {light:"#5F5E5A", bg:"#F1EFE8", text:"#444441"},
+};
+
+const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const dc = (d) => {
+  const c = DOMAIN_COLORS[d] || DOMAIN_COLORS["General/Other"];
+  if(isDark()) return {fill:"#2a2825", stroke:c.light+"bb", text:c.light};
+  return {fill:c.bg, stroke:c.light, text:c.text};
+};
+
+const COURSES = [
+{"id":"500","title":"Problem-solving with People, Info & Tech","level":"500-level","credits":"3","domains":["Social & Ethics","UX & Design"],"terms":["Fall","Winter"],"description":"Students learn and apply interdisciplinary problem-solving techniques to identify information problems, investigate them, and design potential solutions. Foundational for all MSI students.","prereqs":[]},
+{"id":"503","title":"Libraries, Archives, and Knowledge Environments","level":"500-level","credits":"3","domains":["Libraries & Archives","Social & Ethics"],"terms":["Fall"],"description":"Comparative overview of the historical and social contexts of libraries, archives, and other knowledge environments. New Fall 2025.","prereqs":[]},
+{"id":"504","title":"Servers, The Shell, and Git","level":"500-level","credits":"1.5","domains":["Software & Dev"],"terms":["Fall","Winter"],"description":"Introduction to common shell tasks including linux commands, package management, and git for version control and collaborative work.","prereqs":[]},
+{"id":"505","title":"Career and Internship Studio","level":"500-level","credits":"1","domains":["Management & Org"],"terms":["Fall"],"description":"Synthesis of knowledge and practice in internship and career readiness. First year MSI & MHI students only.","prereqs":[]},
+{"id":"506","title":"Programming I","level":"500-level","credits":"3","domains":["Data & Analytics","Software & Dev"],"terms":["Fall","Winter"],"description":"Introduction to Python programming with a focus on informatics applications. Covers fundamental elements of a modern programming language.","prereqs":[]},
+{"id":"507","title":"Intermediate Programming","level":"500-level","credits":"3","domains":["Data & Analytics","Software & Dev"],"terms":["Fall","Winter"],"description":"Continuation of programming skills with more complex data structures and algorithms.","prereqs":["506"]},
+{"id":"510","title":"Information Ethics","level":"500-level","credits":"3","domains":["Social & Ethics"],"terms":["Fall","Winter"],"description":"Ethical frameworks applied to information practice, policy, privacy, and social justice dimensions of information.","prereqs":[]},
+{"id":"511","title":"Special Topics in Information","level":"500-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Special topics in information studies at the introductory graduate level.","prereqs":[]},
+{"id":"512","title":"Research Experience Development Program","level":"500-level","credits":"1","domains":["Research Methods"],"terms":["Fall","Winter"],"description":"Introduction to research at UMSI for doctoral students.","prereqs":[]},
+{"id":"514","title":"Special Topics","level":"500-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Special topics course.","prereqs":[]},
+{"id":"519","title":"Intellectual Property and Information Law","level":"500-level","credits":"3","domains":["Social & Ethics"],"terms":["Winter"],"description":"Law and policy governing intellectual property and information, including copyright, patents, trademarks, and privacy law.","prereqs":[]},
+{"id":"520","title":"Graphic Design and Visual Communications","level":"500-level","credits":"3","domains":["UX & Design"],"terms":["Fall"],"description":"Principles of graphic design and visual communication for information professionals.","prereqs":[]},
+{"id":"526","title":"Collaboration Lab: UX + Dev + PM","level":"500-level","credits":"3","domains":["UX & Design","Software & Dev"],"terms":["Winter"],"description":"Students in UX, development, and product management roles collaborate on real product development projects.","prereqs":["582","539"]},
+{"id":"529","title":"Online Communities","level":"500-level","credits":"3","domains":["Social & Ethics"],"terms":["Winter"],"description":"Study of online communities, their structure, norms, governance, and social dynamics.","prereqs":[]},
+{"id":"530","title":"Principles in Management","level":"500-level","credits":"3","domains":["Management & Org"],"terms":["Winter"],"description":"Foundational management concepts including organizational behavior, planning, decision making, and leadership.","prereqs":[]},
+{"id":"534","title":"Theories of Social Influence","level":"500-level","credits":"3","domains":["Social & Ethics","Research Methods"],"terms":["Fall"],"description":"Theories explaining how information and communication influence attitudes, beliefs, and behavior.","prereqs":[]},
+{"id":"535","title":"Vibe Coding","level":"500-level","credits":"3","domains":["Software & Dev"],"terms":["Winter"],"description":"Introduction to AI-assisted software development workflows and rapid prototyping.","prereqs":[]},
+{"id":"536","title":"Introduction to Urban Informatics","level":"500-level","credits":"3","domains":["Data & Analytics","Social & Ethics"],"terms":["Fall"],"description":"Applications of data and information systems to urban planning and management. Owned by Taubman College.","prereqs":[]},
+{"id":"538","title":"Citizen Interaction Design","level":"500-level","credits":"3","domains":["UX & Design","Social & Ethics"],"terms":["Winter"],"description":"Designing information and technology systems for civic engagement and public services.","prereqs":[]},
+{"id":"539","title":"Web Design: Responsiveness and Accessibility","level":"500-level","credits":"3","domains":["UX & Design","Software & Dev"],"terms":["Fall","Winter"],"description":"Design and development of responsive, accessible web interfaces using HTML, CSS, and JavaScript.","prereqs":["506"]},
+{"id":"541","title":"Needs Assessment and Usability Evaluation","level":"500-level","credits":"3","domains":["UX & Design","Research Methods"],"terms":["Fall","Winter"],"description":"Methods for assessing user needs and evaluating usability of information systems.","prereqs":[]},
+{"id":"542","title":"Introduction to Health Informatics","level":"500-level","credits":"3","domains":["Health Informatics"],"terms":["Fall"],"description":"Overview of health informatics including clinical information systems, EHRs, health data, and policy.","prereqs":[]},
+{"id":"544","title":"Introduction to Statistics and Data Analysis","level":"500-level","credits":"3","domains":["Data & Analytics","Research Methods"],"terms":["Fall","Winter"],"description":"Statistical methods for data analysis including descriptive statistics, inference, regression, and data visualization.","prereqs":[]},
+{"id":"547","title":"Engaging with Communities","level":"500-level","credits":"3","domains":["Social & Ethics","Research Methods"],"terms":["Winter"],"description":"Methods for community engagement and participatory design in information practice.","prereqs":[]},
+{"id":"548","title":"Intro Programming for Information Professionals","level":"500-level","credits":"3","domains":["Data & Analytics","Software & Dev"],"terms":["Winter"],"description":"Programming fundamentals for students with limited prior experience, focused on information tasks.","prereqs":[]},
+{"id":"554","title":"Consumer Health Informatics","level":"500-level","credits":"3","domains":["Health Informatics","UX & Design"],"terms":["Winter"],"description":"Information needs, seeking, and use by health consumers; design of consumer health information systems.","prereqs":[]},
+{"id":"559","title":"Introduction to AR/VR Applications","level":"500-level","credits":"3","domains":["UX & Design","Software & Dev"],"terms":["Fall"],"description":"Introduction to augmented and virtual reality concepts, tools, and application development.","prereqs":[]},
+{"id":"560","title":"Introduction to Videogame Studies","level":"500-level","credits":"3","domains":["Social & Ethics","UX & Design"],"terms":["Winter"],"description":"Scholarly approaches to studying videogames as cultural, social, and technical objects.","prereqs":[]},
+{"id":"562","title":"Understanding Information Entrepreneurship","level":"500-level","credits":"3","domains":["Management & Org"],"terms":["Winter"],"description":"Entrepreneurship and innovation in information-intensive industries; startup ecosystems and business models.","prereqs":[]},
+{"id":"563","title":"Organizations and Information","level":"500-level","credits":"3","domains":["Management & Org","Social & Ethics"],"terms":["Fall"],"description":"How organizations use, manage, and are shaped by information and information technologies.","prereqs":[]},
+{"id":"564","title":"SQL and Databases","level":"500-level","credits":"3","domains":["Data & Analytics"],"terms":["Fall","Winter"],"description":"Relational database concepts, SQL querying, schema design, and data management fundamentals.","prereqs":[]},
+{"id":"566","title":"Mobile App Development","level":"500-level","credits":"3","domains":["Software & Dev","UX & Design"],"terms":["Fall"],"description":"Introduction to mobile application development for iOS and Android platforms.","prereqs":[]},
+{"id":"568","title":"Becoming a Data Scientist","level":"500-level","credits":"3","domains":["Data & Analytics"],"terms":["Winter"],"description":"Practical introduction to data science workflows, tools, and career paths for MSI students with SI 618.","prereqs":["618"]},
+{"id":"569","title":"Creating XR Experiences","level":"500-level","credits":"3","domains":["UX & Design","Software & Dev"],"terms":["Winter"],"description":"Advanced creation of extended reality (XR) experiences for interactive applications.","prereqs":["559"]},
+{"id":"570","title":"Introduction to Machine Learning","level":"500-level","credits":"3","domains":["Data & Analytics"],"terms":["Winter"],"description":"Foundations of machine learning algorithms and applications for MSI students.","prereqs":[]},
+{"id":"575","title":"Human-AI Interaction","level":"500-level","credits":"3","domains":["UX & Design","Data & Analytics"],"terms":["Winter"],"description":"Design and evaluation of systems where humans interact with AI and machine learning outputs.","prereqs":[]},
+{"id":"579","title":"Building Interactive Applications","level":"500-level","credits":"3","domains":["Software & Dev","UX & Design"],"terms":["Fall","Winter"],"description":"Building interactive web applications with modern frameworks; front-end and full-stack development.","prereqs":["506","539"]},
+{"id":"580","title":"Understanding Records and Archives","level":"500-level","credits":"3","domains":["Libraries & Archives"],"terms":["Fall"],"description":"Theory and practice of records management and archival science; appraisal, arrangement, and description.","prereqs":[]},
+{"id":"581","title":"Preserving Information Resources (Digital World)","level":"500-level","credits":"3","domains":["Libraries & Archives"],"terms":["Winter"],"description":"Principles and practices of digital preservation; formats, standards, and policy frameworks.","prereqs":["580","647"]},
+{"id":"582","title":"Introduction to Interaction Design","level":"500-level","credits":"3","domains":["UX & Design"],"terms":["Fall","Winter"],"description":"Principles and methods of interaction design; prototyping, user research, and design process.","prereqs":[]},
+{"id":"585","title":"Scholarly Communication","level":"500-level","credits":"3","domains":["Libraries & Archives","Research Methods"],"terms":["Winter"],"description":"The scholarly communication ecosystem; publishing, open access, metadata, and library roles.","prereqs":["580","647"]},
+{"id":"586","title":"Community Informatics","level":"500-level","credits":"3","domains":["Social & Ethics"],"terms":["Fall"],"description":"Use of information and communication technologies in and by communities; digital equity and access.","prereqs":[]},
+{"id":"587","title":"Special Topics","level":"500-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Special topics at the introductory graduate level.","prereqs":[]},
+{"id":"588","title":"Principles of User Experience","level":"500-level","credits":"3","domains":["UX & Design"],"terms":["Fall"],"description":"Core principles of user experience design; research, strategy, information architecture, and evaluation.","prereqs":[]},
+{"id":"593","title":"Special Topics","level":"500-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Special topics.","prereqs":[]},
+{"id":"594","title":"Automotive User Experience","level":"500-level","credits":"3","domains":["UX & Design"],"terms":["Winter"],"description":"UX design for automotive and mobility contexts; safety, driver assistance, and infotainment systems.","prereqs":["582"]},
+{"id":"598","title":"Special Topics","level":"500-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Special topics.","prereqs":[]},
+{"id":"602","title":"Mathematical Foundations for Applied Data Science","level":"600-level","credits":"3","domains":["Data & Analytics"],"terms":["Fall","Winter"],"description":"Linear algebra, probability, and calculus foundations required for advanced data science and machine learning.","prereqs":["506","544"]},
+{"id":"608","title":"Networks","level":"600-level","credits":"3","domains":["Data & Analytics","Social & Ethics"],"terms":["Winter"],"description":"Network analysis theory and methods; social networks, information networks, and computational approaches.","prereqs":["507","618"]},
+{"id":"612","title":"IoT Interaction Design","level":"600-level","credits":"3","domains":["UX & Design","Software & Dev"],"terms":["Winter"],"description":"Design and prototyping of internet-of-things devices and experiences.","prereqs":["582"]},
+{"id":"616","title":"Advanced Topics in Graphic Design","level":"600-level","credits":"3","domains":["UX & Design"],"terms":["Winter"],"description":"Advanced graphic design theory and practice for complex communication challenges.","prereqs":["520"]},
+{"id":"618","title":"Data Manipulation and Analysis","level":"600-level","credits":"3","domains":["Data & Analytics"],"terms":["Fall","Winter"],"description":"Comprehensive data manipulation, cleaning, analysis, and visualization using Python and pandas.","prereqs":["507","544"]},
+{"id":"619","title":"Data Science Ethics","level":"600-level","credits":"3","domains":["Social & Ethics","Data & Analytics"],"terms":["Fall"],"description":"Ethical dimensions of data collection, algorithmic systems, and data-driven decision making.","prereqs":[]},
+{"id":"620","title":"Digital Curation and Preservation","level":"600-level","credits":"3","domains":["Libraries & Archives"],"terms":["Fall"],"description":"Advanced digital curation lifecycle management; ingest, storage, access, and long-term preservation.","prereqs":[]},
+{"id":"621","title":"UX Research Methods","level":"600-level","credits":"3","domains":["UX & Design","Research Methods"],"terms":["Fall"],"description":"Advanced user research methods; interviews, observation, diary studies, and synthesis techniques.","prereqs":[]},
+{"id":"622","title":"Needs Assessment and Usability Evaluation","level":"600-level","credits":"3","domains":["UX & Design","Research Methods"],"terms":["Fall","Winter"],"description":"Systematic methods for assessing user needs and evaluating information system usability.","prereqs":[]},
+{"id":"623","title":"Research Methods for Information Science","level":"600-level","credits":"3","domains":["Research Methods"],"terms":["Fall","Winter"],"description":"Qualitative and quantitative research methods for information science research.","prereqs":[]},
+{"id":"624","title":"Healthcare Data Application, Analysis & Visualization","level":"600-level","credits":"3","domains":["Health Informatics","Data & Analytics"],"terms":["Fall"],"description":"Analysis and visualization of healthcare data; EHR data, clinical databases, and health informatics tools.","prereqs":["506","544"]},
+{"id":"625","title":"Information Visualization","level":"600-level","credits":"3","domains":["Data & Analytics","UX & Design"],"terms":["Winter"],"description":"Design and implementation of interactive data visualizations; theory and practice.","prereqs":[]},
+{"id":"626","title":"Management of Non-Profit Libraries","level":"600-level","credits":"3","domains":["Libraries & Archives","Management & Org"],"terms":["Winter"],"description":"Library administration in non-profit contexts; budgeting, staffing, policy, and strategic planning.","prereqs":[]},
+{"id":"627","title":"Research Design","level":"600-level","credits":"3","domains":["Research Methods"],"terms":["Fall"],"description":"Advanced research design for information science; study design, sampling, validity, and ethical review.","prereqs":[]},
+{"id":"629","title":"Special Topics","level":"600-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Special topics at the advanced graduate level.","prereqs":[]},
+{"id":"630","title":"Natural Language Processing: Applications","level":"600-level","credits":"3","domains":["Data & Analytics"],"terms":["Winter"],"description":"NLP methods and applications; text classification, entity extraction, embeddings, and language models.","prereqs":["507","544","618"]},
+{"id":"631","title":"Qualitative Methods","level":"600-level","credits":"3","domains":["Research Methods"],"terms":["Fall","Winter"],"description":"Qualitative research methods including ethnography, interviews, grounded theory, and discourse analysis.","prereqs":[]},
+{"id":"632","title":"Appraisal and Collection Development","level":"600-level","credits":"3","domains":["Libraries & Archives"],"terms":["Fall"],"description":"Theory and practice of selection and appraisal in archives and special collections.","prereqs":["580","647"]},
+{"id":"633","title":"Assessment in Cultural Institutions","level":"600-level","credits":"3","domains":["Libraries & Archives","Research Methods"],"terms":["Winter"],"description":"Program assessment and evaluation methods for libraries, archives, and museums.","prereqs":[]},
+{"id":"636","title":"Special Topics","level":"600-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Special topics.","prereqs":[]},
+{"id":"637","title":"Special Topics","level":"600-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Special topics.","prereqs":[]},
+{"id":"639","title":"Special Topics","level":"600-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Special topics.","prereqs":[]},
+{"id":"642","title":"Population Health Informatics","level":"600-level","credits":"3","domains":["Health Informatics"],"terms":["Winter"],"description":"Population-level health data analysis; surveillance systems, public health informatics, and analytics.","prereqs":["542"]},
+{"id":"643","title":"Instructional Skills for Information Professionals","level":"600-level","credits":"3","domains":["Libraries & Archives","Management & Org"],"terms":["Winter"],"description":"Instructional design and teaching skills for librarians and information professionals.","prereqs":[]},
+{"id":"644","title":"Advanced SQL & Databases","level":"600-level","credits":"3","domains":["Data & Analytics"],"terms":["Winter"],"description":"Advanced database design, query optimization, and administration for complex data environments.","prereqs":["564","506","504"]},
+{"id":"647","title":"Information Resources and Services","level":"600-level","credits":"3","domains":["Libraries & Archives"],"terms":["Fall","Winter"],"description":"Reference and instructional services in libraries; collection development and user services.","prereqs":[]},
+{"id":"649","title":"Information Visualization (Advanced)","level":"600-level","credits":"3","domains":["Data & Analytics","UX & Design"],"terms":["Fall"],"description":"Advanced information visualization techniques; large datasets, interaction design, and evaluation.","prereqs":["506","507","544"]},
+{"id":"650","title":"Information Retrieval","level":"600-level","credits":"3","domains":["Data & Analytics"],"terms":["Fall"],"description":"Search systems, ranking algorithms, indexing, evaluation, and modern neural retrieval methods.","prereqs":["507","618"]},
+{"id":"659","title":"Developing AR/VR Experiences","level":"600-level","credits":"3","domains":["Software & Dev","UX & Design"],"terms":["Fall"],"description":"Development of augmented and virtual reality applications using game engines and spatial computing.","prereqs":["506"]},
+{"id":"664","title":"Database Application Design","level":"600-level","credits":"3","domains":["Software & Dev","Data & Analytics"],"terms":["Winter"],"description":"Design and implementation of database-backed applications; schema design, APIs, and deployment.","prereqs":["506"]},
+{"id":"666","title":"Organization of Information Resources","level":"600-level","credits":"3","domains":["Libraries & Archives"],"terms":["Fall"],"description":"Cataloging, classification, metadata schemas, and knowledge organization systems.","prereqs":[]},
+{"id":"667","title":"Foundations of Digital Curation","level":"600-level","credits":"3","domains":["Libraries & Archives"],"terms":["Winter"],"description":"Principles and workflows of digital curation; data management plans and stewardship practices.","prereqs":[]},
+{"id":"669","title":"Developing Mobile Experiences","level":"600-level","credits":"3","domains":["Software & Dev","UX & Design"],"terms":["Winter"],"description":"Design and development of mobile applications; native and cross-platform approaches.","prereqs":["507","579","539"]},
+{"id":"670","title":"Applied Machine Learning","level":"600-level","credits":"3","domains":["Data & Analytics"],"terms":["Fall","Winter"],"description":"Machine learning methods applied to information problems; supervised learning, evaluation, and deployment.","prereqs":["507","544","618","602"]},
+{"id":"671","title":"Data Mining: Methods and Applications","level":"600-level","credits":"3","domains":["Data & Analytics"],"terms":["Winter"],"description":"Data mining algorithms including clustering, association rules, anomaly detection, and pattern discovery.","prereqs":["507","544","618","602"]},
+{"id":"672","title":"Applied Clinical Informatics","level":"600-level","credits":"3","domains":["Health Informatics"],"terms":["Winter"],"description":"Clinical decision support, EHR workflows, and data-driven tools in healthcare delivery.","prereqs":["542","506"]},
+{"id":"673","title":"Intro to Cloud Computing","level":"600-level","credits":"3","domains":["Software & Dev"],"terms":["Fall"],"description":"Cloud computing platforms, services, and architectures; deployment and scalability patterns.","prereqs":["504","506"]},
+{"id":"676","title":"Managing Digital Collections","level":"600-level","credits":"3","domains":["Libraries & Archives","Software & Dev"],"terms":["Winter"],"description":"Technical and administrative management of digital collections; metadata, access, and preservation systems.","prereqs":["506","666","504"]},
+{"id":"679","title":"Back of the Stack: Back-end Development","level":"600-level","credits":"3","domains":["Software & Dev"],"terms":["Winter"],"description":"Server-side development; APIs, databases, authentication, and scalable back-end architectures.","prereqs":["579","504"]},
+{"id":"682","title":"Advanced User Research in the Field","level":"600-level","credits":"3","domains":["UX & Design","Research Methods"],"terms":["Winter"],"description":"Field-based user research; contextual inquiry, diary studies, and synthesis in complex environments.","prereqs":["622"]},
+{"id":"684","title":"Designing Consumer-Health Technology","level":"600-level","credits":"3","domains":["Health Informatics","UX & Design"],"terms":["Winter"],"description":"User-centered design of consumer health apps, wearables, and digital health interventions.","prereqs":["554"]},
+{"id":"699","title":"MSI Mastery Courses","level":"700-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Capstone mastery course for the MSI degree. Students demonstrate synthesis of major theories, methods, and approaches.","prereqs":[]},
+{"id":"699.X01","title":"Mastery: UX Research and Design","level":"700-level","credits":"3","domains":["UX & Design"],"terms":["Fall","Winter"],"description":"Mastery capstone in UX Research and Design pathway. Requires SI 520, 539, 582, 588, and 622.","prereqs":["520","539","582","588","622"]},
+{"id":"699.X03","title":"Mastery: User-centered Agile Development","level":"700-level","credits":"3","domains":["Software & Dev","UX & Design"],"terms":["Fall","Winter"],"description":"Mastery capstone in User-centered Agile Development. Requires SI 504, 539, 579, 582, 588, 622, 664, 669.","prereqs":["504","539","579","582","588","622","664","669"]},
+{"id":"699.X05","title":"Mastery: Big Data Analytics","level":"700-level","credits":"3","domains":["Data & Analytics"],"terms":["Fall","Winter"],"description":"Mastery capstone in Big Data Analytics. Requires SI 504, 507, 544, 568, 602, 618, 670, 671.","prereqs":["504","507","544","568","602","618","670","671"]},
+{"id":"699.XX7","title":"Mastery: Libraries, Archives & Knowledge Environments","level":"700-level","credits":"3","domains":["Libraries & Archives"],"terms":["Fall","Winter"],"description":"Mastery capstone in Libraries, Archives, and Knowledge Environments in Society pathway.","prereqs":["510","506","623","580","647","547","538","632","633","643","626","585","666","667"]},
+{"id":"700","title":"Directed Research","level":"700-level","credits":"1-8","domains":["Research Methods"],"terms":["Fall","Winter"],"description":"Independent directed research under faculty supervision.","prereqs":[]},
+{"id":"703","title":"Proseminar in Information Science","level":"700-level","credits":"3","domains":["Research Methods"],"terms":["Fall"],"description":"Introduction to information science as a discipline; major theories, paradigms, and research traditions. Doctoral.","prereqs":[]},
+{"id":"706","title":"Philosophy and Methodology of Information Science","level":"700-level","credits":"3","domains":["Research Methods"],"terms":["Winter"],"description":"Philosophical foundations and methodological approaches in information science research. Doctoral.","prereqs":[]},
+{"id":"710","title":"Doctoral Seminar: Social Computing","level":"700-level","credits":"3","domains":["Social & Ethics","Research Methods"],"terms":["Winter"],"description":"Doctoral-level seminar on social computing research; CSCW, online communities, and social media studies.","prereqs":[]},
+{"id":"714","title":"Doctoral Seminar: Information and Knowledge","level":"700-level","credits":"3","domains":["Research Methods"],"terms":["Fall"],"description":"Seminar on theories of information, knowledge representation, and knowledge organization. Doctoral.","prereqs":[]},
+{"id":"720","title":"Doctoral Seminar: Special Topics","level":"700-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Advanced doctoral seminar on special topics in information science.","prereqs":[]},
+{"id":"730","title":"Doctoral Seminar: HCI","level":"700-level","credits":"3","domains":["UX & Design","Research Methods"],"terms":["Fall"],"description":"Doctoral seminar in human-computer interaction research; theory, methods, and current directions.","prereqs":[]},
+{"id":"739","title":"Doctoral Seminar: Special Topics","level":"700-level","credits":"3","domains":["General/Other"],"terms":[],"description":"Advanced doctoral seminar.","prereqs":[]},
+{"id":"750","title":"Research Supervision","level":"700-level","credits":"1-6","domains":["Research Methods"],"terms":["Fall","Winter"],"description":"Supervised independent research leading to dissertation. Doctoral.","prereqs":[]},
+{"id":"770","title":"Doctoral Candidacy","level":"700-level","credits":"1","domains":["Research Methods"],"terms":["Fall","Winter"],"description":"Doctoral candidacy enrollment.","prereqs":[]},
+{"id":"790","title":"Dissertation Research","level":"700-level","credits":"1-6","domains":["Research Methods"],"terms":["Fall","Winter"],"description":"Doctoral dissertation research.","prereqs":[]}
+];
+
+const idSet = new Set(COURSES.map(c=>c.id));
+const EDGES = [];
+COURSES.forEach(c => c.prereqs.forEach(p => { if(idSet.has(p)) EDGES.push({source:p, target:c.id}); }));
+const dependents = {};
+COURSES.forEach(c => dependents[c.id] = []);
+EDGES.forEach(e => { if(dependents[e.source]) dependents[e.source].push(e.target); });
+
+let activeFilter = 'all';
+let activeView = 'dag';
+
+function getFiltered() {
+  if(activeFilter==='all') return COURSES;
+  return COURSES.filter(c=>c.domains.includes(activeFilter));
+}
+
+// Build sidebar domain list
+function buildDomainList() {
+  const div = document.getElementById('domain-filters-list');
+  div.innerHTML = Object.keys(DOMAIN_COLORS).map(d => {
+    const count = COURSES.filter(c=>c.domains.includes(d)).length;
+    const col = DOMAIN_COLORS[d].light;
+    return `<button class="domain-pill ${activeFilter===d?'active':''}" onclick="setFilter('${d}')" id="fp-${d.replace(/[^a-z]/gi,'_')}">
+      <span class="domain-dot" style="background:${col}"></span>
+      ${d}<span class="domain-count">${count}</span>
+    </button>`;
+  }).join('');
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.domain-pill').forEach(p=>p.classList.remove('active'));
+  const key = f==='all'?'fp-all':'fp-'+f.replace(/[^a-z]/gi,'_');
+  const el = document.getElementById(key);
+  if(el) el.classList.add('active');
+  const filtered = getFiltered();
+  document.getElementById('count-badge').textContent = filtered.length + ' courses';
+  renderCurrentView();
+}
+
+function switchView(v) {
+  activeView = v;
+  ['dag','galaxy','grid','sankey'].forEach(vv => {
+    document.getElementById('nav-'+vv).classList.toggle('active', vv===v);
+    document.getElementById('view-'+vv).classList.toggle('active', vv===v);
+  });
+  renderCurrentView();
+}
+
+function renderCurrentView() {
+  closeDetail();
+  if(activeView==='dag') renderDAG();
+  else if(activeView==='galaxy') renderGalaxy();
+  else if(activeView==='grid') renderGrid();
+  else if(activeView==='sankey') renderSankey();
+}
+
+// ===== DAG =====
+function renderDAG() {
+  const filtered = getFiltered();
+  const filteredIds = new Set(filtered.map(c=>c.id));
+  const filteredEdges = EDGES.filter(e=>filteredIds.has(e.source)&&filteredIds.has(e.target));
+  const levels = ['500-level','600-level','700-level'];
+  const byLevel = {};
+  levels.forEach(l=>byLevel[l]=filtered.filter(c=>c.level===l));
+
+  const nodeW=82, nodeH=30, padX=5, gapY=6;
+  const positions = {};
+  let totalH = 0;
+  levels.forEach((lv,li) => {
+    const nodes = byLevel[lv];
+    if(!nodes.length) return;
+    const cols = lv==='700-level' ? Math.ceil(nodes.length/2) : Math.ceil(nodes.length/2);
+    let maxRow = 0;
+    nodes.forEach((c,i) => {
+      const col = i % cols, row = Math.floor(i/cols);
+      positions[c.id] = {x:10+col*(nodeW+padX), y:totalH+40+row*(nodeH+gapY)};
+      if(row>maxRow) maxRow=row;
+    });
+    totalH += (maxRow+1)*(nodeH+gapY) + 50;
+  });
+
+  const W = 10 + Math.ceil(byLevel['500-level'].length/2)*(nodeW+padX) + 20;
+  const H = totalH + 20;
+  const svg = document.getElementById('dag-svg');
+  svg.setAttribute('viewBox', `0 0 ${Math.max(W,500)} ${H}`);
+  svg.style.width = Math.max(W,500)+'px';
+  svg.style.height = H+'px';
+
+  let levelY = 0;
+  let html = `<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#9c9a94" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
+
+  let runY = 0;
+  levels.forEach((lv,li) => {
+    const nodes = byLevel[lv];
+    if(!nodes.length) return;
+    html += `<text x="8" y="${runY+26}" fill="#9c9a94" font-size="10" font-family="DM Mono,monospace" font-weight="500">${lv} — ${nodes.length} courses</text>`;
+    const cols = Math.ceil(nodes.length/2);
+    let maxRow=0;
+    nodes.forEach((c,i) => { const row=Math.floor(i/cols); if(row>maxRow) maxRow=row; });
+    runY += (maxRow+1)*(nodeH+gapY)+50;
+  });
+
+  filteredEdges.forEach(e => {
+    const s=positions[e.source],t=positions[e.target];
+    if(!s||!t) return;
+    const x1=s.x+nodeW/2,y1=s.y+nodeH,x2=t.x+nodeW/2,y2=t.y;
+    html+=`<path d="M${x1} ${y1} C${x1} ${y1+18} ${x2} ${y2-18} ${x2} ${y2}" fill="none" stroke="#9c9a94" stroke-width="0.6" marker-end="url(#a)" opacity="0.5"/>`;
+  });
+
+  let runY2=0;
+  levels.forEach((lv,li) => {
+    const nodes=byLevel[lv];
+    if(!nodes.length) return;
+    html+=`<text x="8" y="${runY2+26}" fill="#9c9a94" font-size="10" font-family="DM Mono,monospace" font-weight="500">${lv} — ${nodes.length} courses</text>`;
+    const cols=Math.ceil(nodes.length/2);
+    let maxRow=0;
+    nodes.forEach((c,i)=>{
+      const col=i%cols,row=Math.floor(i/cols);
+      if(row>maxRow) maxRow=row;
+      const pos=positions[c.id];
+      const col2=dc(c.domains[0]);
+      const deps=(dependents[c.id]||[]).filter(d=>filteredIds.has(d)).length;
+      const bw=deps>3?1.5:0.5;
+      const short=c.title.length>16?c.title.slice(0,15)+'…':c.title;
+      html+=`<g style="cursor:pointer" onclick="showDetail('${c.id}')">
+        <rect x="${pos.x}" y="${pos.y}" width="${nodeW}" height="${nodeH}" rx="4" fill="${col2.fill}" stroke="${col2.stroke}" stroke-width="${bw}"/>
+        <text x="${pos.x+nodeW/2}" y="${pos.y+11}" text-anchor="middle" dominant-baseline="central" fill="${col2.text}" font-size="9" font-family="DM Mono,monospace" font-weight="500">${c.id}</text>
+        <text x="${pos.x+nodeW/2}" y="${pos.y+22}" text-anchor="middle" dominant-baseline="central" fill="${col2.text}" font-size="7.5" font-family="DM Sans,sans-serif" opacity="0.85">${short}</text>
+      </g>`;
+    });
+    runY2+=(maxRow+1)*(nodeH+gapY)+50;
+  });
+
+  svg.innerHTML=html;
+}
+
+// ===== GALAXY =====
+function renderGalaxy() {
+  const wrap = document.getElementById('galaxy-wrap');
+  const canvas = document.getElementById('galaxy-canvas');
+  const W = wrap.offsetWidth, H = wrap.offsetHeight || 480;
+  const dpr = devicePixelRatio||1;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+
+  const filtered=getFiltered();
+  const filteredIds=new Set(filtered.map(c=>c.id));
+  const domains=Object.keys(DOMAIN_COLORS);
+  const nc=domains.length;
+  const cx=W/2, cy=H/2, r=Math.min(W,H)*0.34;
+
+  const centers={};
+  domains.forEach((d,i)=>{
+    const angle=(i/nc)*Math.PI*2-Math.PI/2;
+    centers[d]={x:cx+r*Math.cos(angle),y:cy+r*Math.sin(angle)};
+  });
+
+  const rng=s=>{let x=Math.sin(s*127.1+311.7)*43758.5453;return x-Math.floor(x);};
+  const nodePos={};
+  filtered.forEach((c,i)=>{
+    const center=centers[c.domains[0]]||{x:cx,y:cy};
+    const angle=rng(i)*Math.PI*2;
+    const rad=12+rng(i+100)*36;
+    nodePos[c.id]={x:center.x+rad*Math.cos(angle),y:center.y+rad*Math.sin(angle)};
+  });
+
+  // edges
+  EDGES.filter(e=>filteredIds.has(e.source)&&filteredIds.has(e.target)).forEach(e=>{
+    const s=nodePos[e.source],t=nodePos[e.target];
+    if(!s||!t) return;
+    ctx.beginPath();
+    ctx.moveTo(s.x,s.y);ctx.lineTo(t.x,t.y);
+    ctx.strokeStyle=isDark()?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.06)';
+    ctx.lineWidth=0.5;ctx.stroke();
+  });
+
+  // nodes
+  filtered.forEach(c=>{
+    const p=nodePos[c.id];
+    const col=DOMAIN_COLORS[c.domains[0]];
+    const dep=(dependents[c.id]||[]).length;
+    const nodeR=3+Math.min(dep*1.3,11);
+    const fill=isDark()?'#2a2825':col.bg;
+    const stroke=col.light;
+    ctx.beginPath();ctx.arc(p.x,p.y,nodeR,0,Math.PI*2);
+    ctx.fillStyle=fill;ctx.fill();
+    ctx.strokeStyle=stroke;ctx.lineWidth=0.8;ctx.stroke();
+  });
+
+  // domain labels
+  domains.forEach((d,i)=>{
+    const angle=(i/nc)*Math.PI*2-Math.PI/2;
+    const lr=Math.min(W,H)*0.47;
+    const x=cx+lr*Math.cos(angle),y=cy+lr*Math.sin(angle);
+    ctx.fillStyle=DOMAIN_COLORS[d].light+(isDark()?'cc':'bb');
+    ctx.font=`500 10px 'DM Sans', sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(d,x,y);
+  });
+
+  canvas.onclick=e=>{
+    const rect=canvas.getBoundingClientRect();
+    const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+    for(const c of filtered){
+      const p=nodePos[c.id];
+      const dep=(dependents[c.id]||[]).length;
+      const nodeR=3+Math.min(dep*1.3,11);
+      if(Math.hypot(p.x-mx,p.y-my)<nodeR+4){showDetail(c.id);return;}
+    }
+  };
+}
+
+// ===== GRID =====
+function renderGrid() {
+  const filtered=getFiltered();
+  document.getElementById('course-grid-inner').innerHTML=filtered.map(c=>{
+    const col=DOMAIN_COLORS[c.domains[0]];
+    const badges=c.domains.slice(0,2).map(d=>`<span class="badge" style="background:${DOMAIN_COLORS[d].bg};color:${DOMAIN_COLORS[d].text}">${d}</span>`).join('');
+    return `<div class="course-card" style="border-left:3px solid ${col.light}" onclick="showDetail('${c.id}')">
+      <div class="card-num">SI ${c.id} · ${c.level}</div>
+      <div class="card-title">${c.title}</div>
+      <div class="card-badges">${badges}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== SANKEY =====
+function renderSankey() {
+  const svg=document.getElementById('sankey-svg');
+  const W=680,H=480;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const filtered=getFiltered();
+  const levels=['500-level','600-level','700-level'];
+  const domains=Object.keys(DOMAIN_COLORS).filter(d=>filtered.some(c=>c.domains.includes(d)));
+  const masteries=['699.X01','699.X03','699.X05','699.XX7'];
+  const mNames={'699.X01':'UX Research & Design','699.X03':'Agile Dev','699.X05':'Big Data Analytics','699.XX7':'Libraries & Archives'};
+  const mDomains={'699.X01':'UX & Design','699.X03':'Software & Dev','699.X05':'Data & Analytics','699.XX7':'Libraries & Archives'};
+
+  const levelH={},domainH={};
+  levels.forEach(l=>levelH[l]=filtered.filter(c=>c.level===l).length);
+  domains.forEach(d=>domainH[d]=filtered.filter(c=>c.domains.includes(d)).length);
+  const totalLevel=Object.values(levelH).reduce((a,b)=>a+b,0);
+  const totalDomain=Object.values(domainH).reduce((a,b)=>a+b,0);
+
+  const barW=12,col1=60,col2=300,col3=560,pad=30,avail=H-pad-30;
+
+  let ly=pad;const levelY={};
+  levels.forEach(l=>{const h=Math.max(18,(levelH[l]/totalLevel)*avail-4);levelY[l]={y:ly,h};ly+=h+4;});
+  let dy=pad;const domainY={};
+  domains.forEach(d=>{const h=Math.max(14,(domainH[d]/totalDomain)*avail-3);domainY[d]={y:dy,h};dy+=h+3;});
+  const mH=(avail-24)/4;const masteryY={};
+  masteries.forEach((m,i)=>masteryY[m]={y:pad+i*(mH+8),h:mH});
+
+  let html='';
+  // flow level->domain
+  levels.forEach(l=>{
+    const lb=levelY[l];let off=0;
+    domains.forEach(d=>{
+      const cnt=filtered.filter(c=>c.level===l&&c.domains.includes(d)).length;
+      if(!cnt) return;
+      const db=domainY[d];
+      const lh=(cnt/levelH[l])*lb.h,dh=(cnt/domainH[d])*db.h;
+      const x1=col1+barW,y1=lb.y+off,x2=col2,y2=db.y;
+      const col=DOMAIN_COLORS[d].light+'40';
+      html+=`<path d="M${x1} ${y1} C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="${Math.max(1,lh)}" opacity="0.6"/>`;
+      off+=lh;
+    });
+  });
+  // flow domain->mastery
+  domains.forEach(d=>{
+    const db=domainY[d];
+    masteries.forEach(m=>{
+      const mc=COURSES.find(c=>c.id===m);if(!mc) return;
+      const shared=filtered.filter(c=>c.domains.includes(d)&&mc.prereqs.includes(c.id)).length;
+      if(!shared) return;
+      const mb=masteryY[m];
+      const col=DOMAIN_COLORS[d].light+'55';
+      html+=`<path d="M${col2+barW} ${db.y+db.h/2} C${(col2+col3)/2} ${db.y+db.h/2} ${(col2+col3)/2} ${mb.y+mb.h/2} ${col3} ${mb.y+mb.h/2}" fill="none" stroke="${col}" stroke-width="${Math.max(1,shared*1.5)}" opacity="0.7"/>`;
+    });
+  });
+  // bars
+  levels.forEach(l=>{const {y,h}=levelY[l];html+=`<rect x="${col1}" y="${y}" width="${barW}" height="${h}" fill="#888780" rx="2" opacity="0.7"/>`;html+=`<text x="${col1-6}" y="${y+h/2}" text-anchor="end" dominant-baseline="central" font-size="10" font-family="DM Mono,monospace" fill="#9c9a94">${l} (${levelH[l]})</text>`;});
+  domains.forEach(d=>{const {y,h}=domainY[d];const col=DOMAIN_COLORS[d].light;html+=`<rect x="${col2}" y="${y}" width="${barW}" height="${h}" fill="${col}" rx="2" opacity="0.8"/>`;html+=`<text x="${col2+barW+4}" y="${y+h/2}" dominant-baseline="central" font-size="8.5" font-family="DM Sans,sans-serif" fill="#9c9a94">${d.length>16?d.slice(0,15)+'…':d} (${domainH[d]})</text>`;});
+  masteries.forEach(m=>{const {y,h}=masteryY[m];const d=mDomains[m]||'General/Other';const col=DOMAIN_COLORS[d].light;html+=`<rect x="${col3}" y="${y}" width="${barW}" height="${h}" fill="${col}" rx="2"/>`;html+=`<text x="${col3+barW+4}" y="${y+h/2}" dominant-baseline="central" font-size="9" font-family="DM Sans,sans-serif" fill="#9c9a94">${mNames[m]}</text>`;});
+  [[col1+barW/2,'Levels'],[col2+barW/2,'Domains'],[col3+barW/2,'Mastery paths']].forEach(([x,l])=>{html+=`<text x="${x}" y="14" text-anchor="middle" font-size="9" font-family="DM Mono,monospace" font-weight="500" fill="#6b6860" letter-spacing=".08em">${l.toUpperCase()}</text>`;});
+  svg.innerHTML=html;
+}
+
+// ===== DETAIL =====
+function showDetail(id) {
+  const c=COURSES.find(x=>x.id===id);if(!c) return;
+  document.getElementById('d-catalog').textContent='SI '+c.id+' · '+c.level;
+  document.getElementById('d-title').textContent=c.title;
+  document.getElementById('d-credits').textContent=c.credits;
+  document.getElementById('d-prereqc').textContent=c.prereqs.length;
+  document.getElementById('d-depc').textContent=(dependents[c.id]||[]).length;
+  document.getElementById('d-terms').textContent=c.terms.length?c.terms.join(', '):'Varies / as needed';
+  document.getElementById('d-desc').textContent=c.description;
+  const ps=document.getElementById('d-prereqs-s'),pd=document.getElementById('d-prereqs');
+  if(c.prereqs.length){ps.style.display='block';pd.innerHTML=c.prereqs.map(p=>{const pc=COURSES.find(x=>x.id===p);return `<span class="chip" onclick="showDetail('${p}')">SI ${p}${pc?' '+pc.title.slice(0,18):''}</span>`;}).join('');}else ps.style.display='none';
+  const ds=document.getElementById('d-deps-s'),dd=document.getElementById('d-deps');
+  const deps=dependents[id]||[];
+  if(deps.length){ds.style.display='block';dd.innerHTML=deps.map(p=>{const pc=COURSES.find(x=>x.id===p);return `<span class="chip" onclick="showDetail('${p}')">SI ${p}${pc?' '+pc.title.slice(0,18):''}</span>`;}).join('');}else ds.style.display='none';
+  document.getElementById('detail').classList.add('open');
+}
+
+function closeDetail(){document.getElementById('detail').classList.remove('open');}
+
+// Init
+buildDomainList();
+renderDAG();
+window.addEventListener('resize',()=>{if(activeView==='galaxy') renderGalaxy();else if(activeView==='dag') renderDAG();});
+</script>
+</body>
+</html>
