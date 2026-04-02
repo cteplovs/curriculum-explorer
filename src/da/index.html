@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UMSI D&amp;A Curriculum Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <span class="header-label">UMSI</span>
+    <h1>Data &amp; Analytics Curriculum Explorer</h1>
+    <span class="pill" id="cpill">15 courses · WN/FA 2026</span>
+  </div>
+  <div class="legend">
+    <div class="li"><div class="ld" style="background:#4ade80"></div>Competency (C)</div>
+    <div class="li"><div class="ld" style="background:#22d3ee"></div>Literacy (L)</div>
+    <div class="li"><div class="ld" style="background:#f59e0b"></div>Awareness (A)</div>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sb-sec">
+      <div class="sb-lbl">Views</div>
+      <button class="nav-btn active" onclick="switchView('cards')" id="nv-cards"><span class="ni">⊞</span>Course cards</button>
+      <button class="nav-btn" onclick="switchView('objectives')" id="nv-objectives"><span class="ni">◈</span>Objectives matrix</button>
+      <button class="nav-btn" onclick="switchView('tools')" id="nv-tools"><span class="ni">⚙</span>Tool map</button>
+      <button class="nav-btn" onclick="switchView('pedagogy')" id="nv-pedagogy"><span class="ni">◻</span>Pedagogy</button>
+      <button class="nav-btn" onclick="switchView('pathway')" id="nv-pathway"><span class="ni">→</span>Pathway flow</button>
+    </div>
+    <div class="sb-sec" style="flex:1">
+      <div class="sb-lbl">Filter by level</div>
+      <button class="fb active" onclick="setFilter('all')" id="ff-all"><span class="fd" style="background:var(--text2)"></span><span class="fl">All levels</span><span class="fc">15</span></button>
+      <button class="fb" onclick="setFilter('500')" id="ff-500"><span class="fd" style="background:#4ade80"></span><span class="fl">500-level</span><span class="fc">7</span></button>
+      <button class="fb" onclick="setFilter('600')" id="ff-600"><span class="fd" style="background:#22d3ee"></span><span class="fl">600-level</span><span class="fc">7</span></button>
+      <button class="fb" onclick="setFilter('700')" id="ff-700"><span class="fd" style="background:#f59e0b"></span><span class="fl">700 (Mastery)</span><span class="fc">1</span></button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <div class="view active" id="view-cards">
+      <div class="scroll"><div class="cards-grid" id="cards-grid"></div></div>
+      <div class="hint">Click any card to explore · Syllabus data: WN 2026 / FA 2025</div>
+    </div>
+
+    <div class="view" id="view-objectives">
+      <div class="scroll" style="padding:0">
+        <table class="obj-table">
+          <thead><tr>
+            <th>Course</th>
+            <th style="color:#4ade80">● Competency (C)</th>
+            <th style="color:#22d3ee">● Literacy (L)</th>
+            <th style="color:#f59e0b">● Awareness (A)</th>
+          </tr></thead>
+          <tbody id="obj-tbody"></tbody>
+        </table>
+      </div>
+      <div class="hint">C = can do independently · L = enough to participate in team · A = aware it exists</div>
+    </div>
+
+    <div class="view" id="view-tools">
+      <div class="scroll">
+        <div style="margin-bottom:12px;font-size:11px;color:var(--text2)">All tools mentioned in current syllabi. Click a course badge to open details.</div>
+        <div class="tool-grid" id="tool-grid"></div>
+      </div>
+      <div class="hint">Python appears in 9/15 courses · R appears only in SI 544</div>
+    </div>
+
+    <div class="view" id="view-pedagogy">
+      <div class="scroll"><div class="ped-grid" id="ped-grid"></div></div>
+      <div class="hint">Assessment structures extracted from WN 2026 / FA 2025 syllabi</div>
+    </div>
+
+    <div class="view" id="view-pathway">
+      <div class="scroll" style="overflow:auto">
+        <svg id="pathway-svg" style="display:block"></svg>
+      </div>
+      <div class="hint">Hover to highlight connections · <span style="color:#22d3ee">cyan = prereqs</span> · <span style="color:#f59e0b">amber = dependents</span> · click to open details</div>
+    </div>
+
+    <div id="detail">
+      <div class="dtop">
+        <button class="dclose" onclick="closeDetail()">×</button>
+        <div class="did" id="d-id"></div>
+        <div class="dtitle" id="d-title"></div>
+        <div class="dmeta" id="d-meta"></div>
+      </div>
+      <div class="dbody">
+        <div><div class="dlbl">Tools &amp; technologies</div><div class="dtools" id="d-tools"></div></div>
+        <div><div class="dlbl">AI policy</div><div class="daibadge" id="d-ai"></div></div>
+        <div><div class="dlbl">Key topics</div><div id="d-topics"></div></div>
+        <div id="d-C-wrap"><div class="dlbl" style="color:#4ade80">● Competency outcomes</div><div id="d-C"></div></div>
+        <div id="d-L-wrap"><div class="dlbl" style="color:#22d3ee">● Literacy outcomes</div><div id="d-L"></div></div>
+        <div id="d-A-wrap"><div class="dlbl" style="color:#f59e0b">● Awareness outcomes</div><div id="d-A"></div></div>
+        <div><div class="dlbl">Pedagogy</div><div class="dasmt" id="d-ped"></div></div>
+        <div><div class="dlbl">Assessment</div><div class="dasmt" id="d-asmt"></div></div>
+        <div><div class="dlbl">Notable</div><div class="dnotable" id="d-notable"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

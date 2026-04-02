@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UMSI MSI Curriculum Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <span class="header-logo">UMSI</span>
+    <h1>MSI Curriculum Explorer</h1>
+    <span class="course-count" id="count-badge">122 courses</span>
+  </div>
+  <span style="font-size:11px;color:var(--text3)">SI Graduate + Doctoral</span>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Views</div>
+      <button class="nav-item active" onclick="switchView('dag')" id="nav-dag">
+        <span class="nav-icon">⬡</span> Prerequisite graph
+      </button>
+      <button class="nav-item" onclick="switchView('galaxy')" id="nav-galaxy">
+        <span class="nav-icon">◉</span> Domain galaxy
+      </button>
+      <button class="nav-item" onclick="switchView('grid')" id="nav-grid">
+        <span class="nav-icon">⊞</span> Course grid
+      </button>
+      <button class="nav-item" onclick="switchView('sankey')" id="nav-sankey">
+        <span class="nav-icon">⇒</span> Pathway flows
+      </button>
+    </div>
+    <div class="sidebar-section" style="flex:1">
+      <div class="sidebar-label">Filter by domain</div>
+      <button class="domain-pill active" onclick="setFilter('all')" id="fp-all">
+        <span class="domain-dot" style="background:var(--text3)"></span>
+        All domains
+        <span class="domain-count" id="dc-all">122</span>
+      </button>
+      <div id="domain-filters-list"></div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="main-content" id="main-content">
+
+      <!-- DAG View -->
+      <div class="view active" id="view-dag">
+        <div id="dag-wrap">
+          <svg id="dag-svg"></svg>
+        </div>
+        <div class="view-hint">Click any course node to explore details and connections.</div>
+      </div>
+
+      <!-- Galaxy View -->
+      <div class="view" id="view-galaxy">
+        <div id="galaxy-wrap">
+          <canvas id="galaxy-canvas"></canvas>
+        </div>
+        <div class="view-hint">Courses clustered by domain. Node size = number of dependents. Click to explore.</div>
+      </div>
+
+      <!-- Grid View -->
+      <div class="view" id="view-grid">
+        <div id="grid-wrap">
+          <div class="course-grid-outer" id="course-grid-inner"></div>
+        </div>
+      </div>
+
+      <!-- Sankey View -->
+      <div class="view" id="view-sankey">
+        <div id="sankey-wrap">
+          <svg id="sankey-svg" height="480"></svg>
+        </div>
+        <div class="view-hint">Flow from course level → domain → mastery pathway. Thickness = course volume.</div>
+      </div>
+
+      <!-- Detail panel -->
+      <div id="detail">
+        <div class="detail-header">
+          <button class="detail-close" onclick="closeDetail()">×</button>
+          <div class="detail-catalog" id="d-catalog"></div>
+          <div class="detail-title" id="d-title"></div>
+        </div>
+        <div class="detail-body">
+          <div class="detail-stats">
+            <div class="stat"><div class="stat-val" id="d-credits">—</div><div class="stat-lbl">Credits</div></div>
+            <div class="stat"><div class="stat-val" id="d-prereqc">—</div><div class="stat-lbl">Prereqs</div></div>
+            <div class="stat"><div class="stat-val" id="d-depc">—</div><div class="stat-lbl">Dependents</div></div>
+          </div>
+          <div id="d-terms-s">
+            <div class="section-label">Offered</div>
+            <div class="detail-desc" id="d-terms"></div>
+          </div>
+          <div id="d-prereqs-s">
+            <div class="section-label">Prerequisites</div>
+            <div id="d-prereqs"></div>
+          </div>
+          <div id="d-deps-s">
+            <div class="section-label">Required for</div>
+            <div id="d-deps"></div>
+          </div>
+          <div>
+            <div class="section-label">Description</div>
+            <div class="detail-desc" id="d-desc"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
