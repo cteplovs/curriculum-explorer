@@ -5,8 +5,8 @@
   --border: rgba(0,0,0,0.08);
   --border2: rgba(0,0,0,0.14);
   --text: #1a1916;
-  --text2: #6b6860;
-  --text3: #9c9a94;
+  --text2: #4a4744;
+  --text3: #6b6860;
   --accent: #1a1916;
   --radius: 10px;
   --radius-sm: 6px;
@@ -20,8 +20,8 @@
     --border: rgba(255,255,255,0.07);
     --border2: rgba(255,255,255,0.12);
     --text: #e8e5df;
-    --text2: #9c9a94;
-    --text3: #6b6860;
+    --text2: #b5b2ab;
+    --text3: #9c9a94;
     --accent: #e8e5df;
     --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2);
   }
